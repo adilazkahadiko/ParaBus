@@ -779,6 +779,8 @@ input[type="range"] {
 
 /* External settings use a single reading column, including expanded details. */
 .external-device-settings-body { display: grid; gap: 14px; }
+.external-device-header > span.external-device-scope-warning, .external-settings-locked { color: var(--amber); }
+.external-settings-locked { margin: 0; }
 #external-control-setup .external-control-port label { display: grid; align-items: start; }
 #external-control-setup .external-control-port { display: grid; }
 #external-control-setup input:not([type="checkbox"]), #external-control-setup select, #external-control-setup textarea, #participant-data input[type="search"] {

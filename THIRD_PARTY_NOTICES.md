@@ -261,3 +261,7 @@ beta.7から依存ライブラリ・音声native・Node.jsの変更はありま�
 package.json、package-lock.json、Cargo.toml、Cargo.lock、release/native-input-lock.json、.nvmrcはbeta.7から変更していません。
 Node.jsは引き続き22.23.4です。配布対象の文書追加に伴いrelease/release-manifest.jsonだけを更新しています。
 第三者部品のライセンス・出自の案内は上記を参照してください。
+
+## Windowsベータ版 beta.9 の配布準備（2026-12-04）
+
+beta.8からnpm依存・音声native・同梱Node.js（22.23.4）の変更はありません。TLS証明書はNode標準cryptoで生成し、依存を追加していません。元のLICENSE/NOTICEと対応ソースを引き続き同梱します。davey/Cargo.lockを含む対応ソースとnative入力のhash検証も必須です。Stream Deckプラグインv0.2.0は別リポジトリ・別配布で、対応ソースのv0.2.0タグURLをパッケージのSOURCE.txtに記載します。タグ作成/公開は別途行います。

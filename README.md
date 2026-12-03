@@ -15,7 +15,7 @@ Before operating a Bot or recording, read the [operator privacy and data handlin
 > Read the [known issues and field checklist](docs/BETA.txt) first,
 > and always keep a backup audio path. Do not use ParaBus as your only, untested broadcast path.
 >
-> - In a real event on 2026-11-19, beta.6 (BUILD 7608a91) ran for about 8 hours with about 60 participants and 20 bots, including Stream Deck control and recording, without the application stopping; recording drops were 0 (user report). beta.8 itself has not undergone a long-running test.
+> - In a real event on 2026-11-19, beta.6 (BUILD 7608a91) ran for about 8 hours with about 60 participants and 20 bots, including Stream Deck control and recording, without the application stopping; recording drops were 0 (user report). beta.9 itself has not undergone a long-running test.
 > - The maintainer confirmed live Discord connection and audio send/receive with the beta.2 Windows ZIP, but only in a short test.
 > - On Windows 11 PCs with Smart App Control on, the bundled unsigned audio DLLs may be blocked from loading, preventing startup. The maintainer confirmed this with beta.2 on 2026-10-27.
 > - Check the status in **Windows Security → App & browser control → Smart App Control settings** ([Microsoft instructions](https://support.microsoft.com/en-us/windows/security/windows-security/app-browser-control-in-the-windows-security-app)). ParaBus currently has no workaround. Keep OS protection settings unchanged.
@@ -23,15 +23,20 @@ Before operating a Bot or recording, read the [operator privacy and data handlin
 
 ![ParaBus VC MIX screen with per-participant channel strips and level meters](assets/readme/mix.png)
 
+The user reported all two-PC checks passed on 2026-12-04 using beta.9 candidate 1. See [test scope](docs/BETA.txt).
+
 ## Features
 
+- Output selectors: switching/additive modes, equal-power fades, long-press add/remove and OFF (up to eight).
+- Authenticated LAN control with TLS, per-device permissions, connection codes and IPv4/CIDR scopes.
+- Four SETUP tabs, integrated external device management and visible selector master mute state.
 - Receive and mix Discord audio per participant and per voice channel, with up to 24 RX bots, 22 TX bots and 24 bots in total per PC
 - Route each participant's Direct Out to physical output channels
 - Use separate Main / Cue devices, or route Cue to unused channels on the Main device
 - Select ASIO / WASAPI audio devices and send physical inputs to Discord in mono or stereo
 - Record selected Main Output channels, VC MIX and User / Input tracks as 48 kHz, 32-bit float mono WAV files
 - Preview Scene changes before applying them, with Recall Safe protection
-- Use emergency mute and browser controls, locally or from another PC on a trusted LAN
+- Use emergency mute and local browser controls; use scoped authenticated LAN control for another PC
 
 ![ParaBus ROUTE screen assigning each participant's Direct Out to its own output channel](assets/readme/route.png)
 
@@ -42,16 +47,18 @@ and [Discord bot setup](docs/DISCORD_RX.md).
 
 ## Download
 
-**Windows x64 beta: [v0.1.0-beta.8](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.8)**
+**Windows x64 beta: [v0.1.0-beta.9](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.9)**
 
-Release date: 2026-11-22 (Japan time).
+Guide updated: 2026-12-04 (Japan time). The beta.9 download links become available after publication.
 
-[Download ParaBus-windows-x64-v0.1.0-beta.8.zip](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.8/ParaBus-windows-x64-v0.1.0-beta.8.zip) ·
-[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.8/SHA256SUMS.txt)
+[Download ParaBus-windows-x64-v0.1.0-beta.9.zip](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.9/ParaBus-windows-x64-v0.1.0-beta.9.zip) ·
+[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.9/SHA256SUMS.txt)
 
 The ZIP includes Node.js, corresponding source and third-party notices. Extract it into a new folder.
 
 GitHub's "Source code (zip)" is the development source, not a runnable app.
+
+LAN connections and selector buttons require [Stream Deck plugin v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0). It stores tokens with Windows DPAPI; reverting to v0.1.3 requires entering the key again.
 
 ## Requirements
 
@@ -100,12 +107,12 @@ and it cannot be shut down from another PC on the LAN.
 
 ## Updating
 
-Dependencies, audio native components and Node.js are unchanged from beta.7. Node.js remains 22.23.4.
+Dependencies, audio native components and Node.js are unchanged from beta.8. Node.js remains 22.23.4.
 
 By default, settings and `.env` are stored in the app folder. Extracting a new version into a new folder
 starts with an empty Bot list; settings from the old folder are not imported automatically.
 Protect backups of settings and recordings in an encrypted location accessible only to you.
-If you migrate by copying `.env` into a new folder, only the copy is encrypted; the old folder can retain plaintext tokens. After confirming beta.8 works, delete the old folder's `.env`. Re-enter tokens if you later return to an older version.
+For beta.8 to beta.9, use the Bot export/import procedure below. Do not manually copy `.env` or other settings files. Keep the original production folder.
 On Windows, Bot tokens are encrypted in `.env`. Re-enter tokens when copying settings to another PC or Windows account.
 
 If both versions provide these export/import controls, transfer Bot profiles using the UI on the PC running ParaBus:
@@ -115,13 +122,13 @@ If both versions provide these export/import controls, transfer Bot profiles usi
    Have each Bot's token available from your own secure records; ParaBus cannot display saved tokens again.
 2. Quit the old version after recording has stopped and all files have been saved. Extract the new version into a new, dedicated folder.
    Never extract over the old production folder.
-3. Open the new version and choose **SETUP → BOTS → Bot設定を読み込み** (Import Bot settings).
+3. Open the new version and choose **SETUP → Bot tab → Bot設定を読み込み** (Import Bot settings).
    Select the exported JSON and confirm the replacement of the editable Bot list. Importing does not save settings or connect bots.
 4. Open **詳細** (Details) for each Bot, re-enter its token and check its role and Server / VC IDs, then press **設定を保存** (Save settings).
    Connect each Bot manually with **接続** (Connect) when ready.
 
-This export transfers only Bot profiles. It does not transfer tokens, Scenes, audio devices, routing,
-or application settings such as the port and LAN access. Set up devices and routing again using the
+This export transfers only Bot profiles. Recreate audio devices, routing, Scenes, external devices/keys, LAN scopes
+and application settings such as the port. Re-enter Bot tokens. Set up devices and routing again using the
 [operator manual](docs/manual.html), and lower the monitor volume before starting devices.
 These steps assume the default storage location and do not use manual copies of `.env` or other settings files.
 

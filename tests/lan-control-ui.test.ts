@@ -51,5 +51,6 @@ test('LAN SETUP preserves drafts, displays persistent status, saves explicit sco
   context.confirm = () => true; fresh.children[5].emit('click'); await flush();
   assert.equal(requests.at(-1).scope.addresses[0], '192.0.2.0/23');
   state.state = 'ON_AIR'; timers.at(-1)!(); await flush(); assert.ok(form.elements.every(input => input.disabled)); assert.equal($('lan-control-stop').disabled, false);
+  assert.equal($('lan-control-devices').children[0].children[1].textContent, '設定の変更はSETUP中のみできます（今：ON_AIR）');
   $('lan-control-stop').emit('click'); await flush(); assert.equal($('lan-control-badge').hidden, true);
 });
