@@ -39,7 +39,7 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
   }
   function renderDevices(state, setup) {
     if (lanControl?.state && lanControl.state.state !== 'SETUP') setup = false;
-    const signature = JSON.stringify([setup, state.devices, lanControl?.state?.devices, lanControl?.state?.selectors, Boolean(lanControl?.state?.fingerprint)]);
+    const signature = JSON.stringify([state.state, lanControl?.state?.state, setup, state.devices, lanControl?.state?.devices, lanControl?.state?.selectors, Boolean(lanControl?.state?.fingerprint)]);
     if (signature === devicesSignature) return;
     devicesSignature = signature;
     const list = $("external-control-devices");
@@ -47,7 +47,7 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
     const expanded = new Set([...list.children].filter(row => lanControl ? row.querySelector('.external-tier-b')?.open : row.lastElementChild?.open).map(row => row.dataset.deviceId));
     list.replaceChildren();
     for (const device of state.devices) {
-      const cacheKey = JSON.stringify([setup, device, lanControl?.state?.devices.find(scope => scope.deviceId === device.deviceId), lanControl?.state?.selectors, Boolean(lanControl?.state?.fingerprint)]);
+      const cacheKey = JSON.stringify([state.state, lanControl?.state?.state, setup, device, lanControl?.state?.devices.find(scope => scope.deviceId === device.deviceId), lanControl?.state?.selectors, Boolean(lanControl?.state?.fingerprint)]);
       if (lanControl && rowCache.get(device.deviceId)?.key === cacheKey) { list.append(rowCache.get(device.deviceId).row); continue; }
       const row = document.createElement("li"), controls = document.createElement("div"), name = document.createElement("span");
       row.className = "external-device"; row.dataset.deviceId = device.deviceId;
@@ -105,10 +105,16 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
         header.className = 'external-device-header'; header.append(name);
         const scope = lanControl.deviceSettings(device.deviceId, setup), scopeLabel = document.createElement('span');
         scopeLabel.textContent = device.revoked ? '取り消し済み' : scope?.summary ?? '別のPCの設定を読込中'; header.append(scopeLabel);
+        if (!device.revoked && scope?.missingSelectors) scopeLabel.className = 'external-device-scope-warning';
         settings.type = 'button'; settings.textContent = '設定'; settings.setAttribute('aria-expanded', String(details.open));
         settings.setAttribute('aria-controls', details.id);
         settings.addEventListener('click', () => { details.open = !details.open; settings.setAttribute('aria-expanded', String(details.open)); });
         header.append(settings); if (scope?.enabled) header.append(scope.copy);
+        if (!setup) {
+          const reason = document.createElement('p'); reason.className = 'external-settings-locked';
+          reason.textContent = `設定の変更はSETUP中のみできます（今：${state.state !== 'SETUP' ? state.state : lanControl.state?.state}）`;
+          body.append(reason);
+        }
         // Move the existing permission/actions into the one expandable settings area.
         body.append(controls, ...[...row.children].filter(child => child !== controls));
         if (scope) body.append(...scope.fields);

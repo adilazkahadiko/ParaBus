@@ -72,7 +72,7 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
       for (const listener of listeners) listener();
       return;
     }
-    const next = JSON.stringify([setup, state.devices, state.selectors, Boolean(state.fingerprint)]);
+    const next = JSON.stringify([state.state, state.devices, state.selectors, Boolean(state.fingerprint)]);
     if (signature === next) return;
     signature = next;
     const expanded = new Set([...list.children].filter(row => row.open).map(row => row.dataset.deviceId));
@@ -82,6 +82,10 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
       const row = document.createElement('details'); row.dataset.deviceId = device.deviceId; row.open = expanded;
       const summary = document.createElement('summary'); summary.textContent = `${device.name}${device.revoked ? '（取り消し済み）' : ''}`; row.append(summary);
       if (device.revoked) return row;
+      if (!integrated && !setup) {
+        const reason = document.createElement('p'); reason.className = 'external-settings-locked';
+        reason.textContent = `設定の変更はSETUP中のみできます（今：${state.state}）`; row.append(reason);
+      }
       const enabledLabel = document.createElement('label'), enabled = document.createElement('input'); enabled.type = 'checkbox'; enabled.checked = device.enabled; enabled.disabled = !setup;
       enabledLabel.append(enabled, document.createTextNode('別のPCから使う')); row.append(enabledLabel);
       const ipsLabel = document.createElement('label'), ips = document.createElement('textarea'); ips.rows = 2; ips.value = device.addresses.join('\n'); ips.disabled = !setup;
@@ -106,9 +110,11 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
         for (const event of ['input', 'change']) input.addEventListener(event, () => save.classList.add('attention'));
       }
       save.addEventListener('click', () => {
+        const selectorIds = choices.filter(choice => choice.input.checked).map(choice => choice.id);
+        if (enabled.checked && selectorIds.length === 0 && !confirm('担当セレクターが選ばれていません。このままだと、別のPCのプラグインに出力セレクターが表示されません。保存しますか？')) return;
         const addresses = ips.value.split(/[\s,]+/).filter(Boolean);
         if (addresses.some(address => /\/(1[6-9]|2[0-3])$/.test(address)) && !confirm('共用ネットワークでは、ほかのスタジオのPCも含まれる可能性があります。この範囲を保存しますか？')) return;
-        return operate({ action: 'scope', deviceId: device.deviceId, scope: { enabled: enabled.checked, addresses, selectorIds: choices.filter(choice => choice.input.checked).map(choice => choice.id), groups: groupChoices.filter(choice => choice.input.checked).map(choice => choice.id) } });
+        return operate({ action: 'scope', deviceId: device.deviceId, scope: { enabled: enabled.checked, addresses, selectorIds, groups: groupChoices.filter(choice => choice.input.checked).map(choice => choice.id) } });
       });
       const masked = document.createElement('p'); masked.textContent = '接続コード: parabus1:••••••••（鍵を含むため伏せています）';
       const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = '接続コードをコピー'; copy.disabled = !setup || !state.fingerprint || !device.enabled; copy.addEventListener('click', () => copyCode(device.deviceId));
@@ -126,7 +132,7 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
       const row = deviceRow(latest, device, setup);
       const settings = { fields: [...row.children].slice(1, -1), copy: row.lastElementChild,
         summary: `${device.enabled ? '別のPCからも' : 'このPCのみ'} / 担当：${latest.selectors.filter(selector => device.selectorIds.includes(selector.selectorId)).map(selector => selector.name).join('、') || 'なし'}`,
-        enabled: device.enabled };
+        enabled: device.enabled, missingSelectors: device.enabled && !latest.selectors.some(selector => device.selectorIds.includes(selector.selectorId)) };
       settingsCache.set(id, { key, settings }); return settings;
     },
   };

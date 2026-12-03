@@ -2,11 +2,15 @@
 
 これはベータ版のソース一式です。検証範囲・既知の問題は[BETA.txt](BETA.txt)を参照してください。
 SoundGrid / LV1での本番実機確認は未完了です。
-[Windows x64 v0.1.0-beta.8](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.8)には対応ソース・第三者表記を同梱します（下記の作成手順を参照）。
-公開日: 2026-11-22（日本時間）。
+[Windows x64 v0.1.0-beta.9](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.9)には対応ソース・第三者表記を同梱します（下記の作成手順を参照）。
+案内更新: 2026-12-04（日本時間）。配布リンクは公開後に有効になります。
 
 Windows ZIP版は新しい専用フォルダーへ展開し、`ParaBus.exe`を開いて通知領域のPBアイコンから操作します。
 ソース版は下の導入を済ませてから`start-router.cmd`で起動します。ZIP版の起動にソース版の依存導入は不要です。
+
+beta.9は出力セレクター、TLSによる別PC操作、SETUPタブと外部操作の統合を含みます。TLS証明書生成はNode標準cryptoを使い、npm依存・音声native・Node.jsはbeta.8から変更していません。対応ソースの検証ではdavey/Cargo.lockも必須とし、収集したarchive、Cargo checksum、native入力と出自を照合します。
+
+beta.8からの利用者向け更新は[README.ja.md「更新」](../README.ja.md#更新)を参照してください。Bot設定のみ書き出し/読み込みで移し、機器・経路・Scene・外部操作・LAN設定は再設定します。
 
 ## 含めるもの・含めないもの
 
@@ -146,7 +150,7 @@ hash変更を拒否します。既知のASIO案内変更だけは、変更前後
 正常終了・失敗時の後始末とも、検証用展開先のプロセスだけを対象にします。
 
 ```powershell
-$expectedCommit = git rev-parse 'v0.1.0-beta.8^{commit}'
+$expectedCommit = git rev-parse 'v0.1.0-beta.9^{commit}'
 runtime\node.exe scripts/windows-release-smoke.ts <target配下の新規展開先ParaBus> target\exe-smoke.json $expectedCommit
 ```
 
@@ -162,5 +166,5 @@ CIから実行版を配布する場合は、対応ソースと原文表記を揃
 runtime\node.exe scripts/collect-corresponding-source.ts <clean-ci-base> target\review-sources
 runtime\node.exe scripts/audit-corresponding-source.ts target\review-sources
 # 変更はローカルcommitへ記録してから、新しい出力先に組み立てる。
-runtime\node.exe scripts/assemble-review-package.ts <clean-ci-base> target\review-sources target\beta-output v0.1.0-beta.8
+runtime\node.exe scripts/assemble-review-package.ts <clean-ci-base> target\review-sources target\beta-output v0.1.0-beta.9
 ```

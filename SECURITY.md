@@ -15,23 +15,22 @@ If a token may have leaked, revoke and regenerate it in the Discord Developer Po
 
 ## Supported versions
 
-ParaBus is in beta. The current Windows release is [v0.1.0-beta.8](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.8).
+ParaBus is in beta. The Windows beta covered by this guide is [v0.1.0-beta.9](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.9).
 
-Release date: 2026-11-22 (Japan time).
+Guide updated: 2026-12-04 (Japan time); beta.9 publication is a separate step.
 Fixes target the latest commit on `main`; update to the latest beta when a fix is released.
 
 ---
 
 ## サポート対象
 
-現在のWindowsベータ版はv0.1.0-beta.8です。修正はmainの最新コミットを対象とし、修正版のベータが公開されたら更新してください。
+この案内はWindowsベータ版v0.1.0-beta.9を対象とします（公開準備中）。修正はmainの最新コミットを対象とし、修正版のベータが公開されたら更新してください。
 
 ## 外部操作API
 
-外部操作APIは同じPCの`127.0.0.1`だけで受け付けます（既定ポート`4175`）。他のPCやLANからは使えません。
-ParaBus側に保存するトークンはSHA-256ハッシュだけで、平文は保存しません。
-登録ファイル`external-control.json`は配布ZIPにもSupport Bundleにも含めません。
-外部操作用トークンが漏れた可能性がある場合は、同じPCのSETUP →「接続する機器」で対象機器を「取り消し」、または「再発行」してください。再発行すると旧トークンは使えなくなります。
+既存の外部操作APIは同じPCの`127.0.0.1`だけで受け付けます（既定4175）。別PC用には既定OFFの独立したTLS 1.3 listener（既定4176）があり、選んだIPv4・機器の鍵・接続元IP/CIDR・担当selector・操作グループで制限します。Host完全一致を要求し、転送ヘッダーを拒否します。接続側は証明書のSHA-256指紋と有効期限などを検証してから鍵を送ります。
+ローカル認証登録には鍵のSHA-256ハッシュだけを保存します。LAN接続コード用にはLAN許可ONの機器の鍵とTLS秘密鍵をDPAPI保護してlan-control-secrets.jsonへ保存します（利用不可ならACL保護と警告）。外部操作の登録/設定/秘密ファイルは配布ZIP・診断ZIPに含めません。
+接続コードは鍵を含む秘密です。漏えいが疑われるときはSETUP → 外部操作 → 機器の設定で「取り消し」または「再発行」を行ってください。以前の鍵/コードは使えなくなります。全停止は「外部操作を止める」で両listenerを停止します。無認証のメインUI LAN公開は別機能で、共用ネットワークで使わないでください。
 
 ## 脆弱性の報告
 

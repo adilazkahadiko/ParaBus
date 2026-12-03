@@ -87,6 +87,42 @@ test('unified external UI has one device list, complete settings and preserves s
   assert.ok(confirmations.some(text => text.includes('ほかのスタジオ'))); assert.equal(requests.some(request => request.body.action === 'scope'), false);
   ips.emit('input'); assert.equal(save.classList.contains('attention'), true);
   confirmValue = true; save.emit('click'); await flush(); assert.equal(requests.at(-1).body.scope.addresses[0], '192.0.0.0/16'); assert.equal(save.classList.contains('attention'), false);
+  // Empty selector scopes remain valid for devices using only additional groups,
+  // but require an explicit confirmation when LAN use is enabled.
+  const deviceFields = () => $('external-control-devices').children[0].children[1].children[1].children;
+  const scopeSave = () => deviceFields().find(field => field.dataset.scopeSave === 'demo')!;
+  const members = () => deviceFields().find(field => field.children[0]?.textContent === '操作してよいセレクター')!;
+  const enabled = () => deviceFields().find(field => field.children.some(child => child.textContent === '別のPCから使う'))!.children[0];
+  const currentIps = deviceFields().find(field => field.children[0]?.textContent.startsWith('許可するIPv4'))!.children[1];
+  currentIps.value = '192.0.2.10'; members().children[1].children[0].checked = false;
+  const scopeCount = () => requests.filter(request => request.body.action === 'scope').length;
+  const beforeCancel = scopeCount(); confirmations.length = 0; confirmValue = false;
+  scopeSave().emit('click'); await flush();
+  assert.equal(scopeCount(), beforeCancel); assert.equal(confirmations.length, 1);
+  assert.match(confirmations[0], /担当セレクターが選ばれていません.*プラグインに出力セレクターが表示されません/);
+  const groups = deviceFields().find(field => field.children[0]?.textContent.startsWith('追加で許可'))!;
+  groups.children[1].children[0].checked = true;
+  confirmValue = true; scopeSave().emit('click'); await flush();
+  assert.equal(scopeCount(), beforeCancel + 1);
+  assert.deepEqual(requests.at(-1).body.scope.selectorIds, []);
+  assert.deepEqual(requests.at(-1).body.scope.groups, ['mix']);
+  let scopeLabel = $('external-control-devices').children[0].children[0].children[1];
+  assert.match(scopeLabel.textContent, /担当：なし/); assert.equal(scopeLabel.className, 'external-device-scope-warning');
+  confirmations.length = 0; enabled().checked = false; scopeSave().emit('click'); await flush();
+  assert.equal(confirmations.length, 0, 'LAN OFF does not need the empty-selector confirmation');
+  scopeLabel = $('external-control-devices').children[0].children[0].children[1];
+  assert.equal(scopeLabel.className.includes('warning'), false, 'local-only devices are not warned');
+  enabled().checked = true; members().children[1].children[0].checked = true;
+  scopeSave().emit('click'); await flush(); assert.equal(confirmations.length, 0, 'assigned selectors need no extra confirmation');
+  lan.state = 'READY'; await controller.refresh();
+  let reason = deviceFields()[0]; assert.equal(reason.className, 'external-settings-locked');
+  assert.equal(reason.textContent, '設定の変更はSETUP中のみできます（今：READY）');
+  assert.equal(scopeSave().disabled, true);
+  lan.state = 'ON_AIR'; await controller.refresh();
+  reason = deviceFields()[0]; assert.match(reason.textContent, /今：ON_AIR/);
+  lan.state = 'SETUP'; await controller.refresh();
+  assert.equal(deviceFields().some(field => field.className === 'external-settings-locked'), false);
+  assert.equal(scopeSave().disabled, false);
   $('external-control-setup-stop').emit('click'); await flush(); assert.ok(requests.some(request => request.body.action === 'stop' && request.path === '/api/external-control'));
 });
 test('SETUP markup has four ARIA panels, one device list and independent save forms with warnings above the tabs', () => {

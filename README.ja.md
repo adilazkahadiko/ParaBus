@@ -12,13 +12,15 @@ Botの運用・録音前に[運用者向けのプライバシーと保存デー�
 > 先に[既知の問題・現場での確認項目](docs/BETA.txt)を確認し、必ず予備の音声経路を用意してください。
 > 唯一の送出経路として無検証で使用しないでください。
 >
-> - beta.6（BUILD 7608a91）を2026-11-19の実イベントで約8時間、約60人・Bot 20台で使用し、Stream Deck操作と録音を行いました。本体は途中で停止せず、録音の取りこぼしは0でした（利用者報告）。beta.8自体の長時間試験は未実施です。
+> - beta.6（BUILD 7608a91）を2026-11-19の実イベントで約8時間、約60人・Bot 20台で使用し、Stream Deck操作と録音を行いました。本体は途中で停止せず、録音の取りこぼしは0でした（利用者報告）。beta.9自体の長時間試験は未実施です。
 > - メンテナーがbeta.2のWindows ZIP版で実Discordへの接続と音声の送受信を確認しましたが、短時間の試験のみです。
 > - Windows 11でスマート アプリ コントロールがオンの場合、同梱の署名のない音声DLLの読み込みが拒否され、起動しないことがあります。2026-10-27にメンテナーのPCでbeta.2を使って確認しました。
 > - 状態は **Windows セキュリティ → アプリ & ブラウザー コントロール → スマート アプリ コントロールの設定** で確認できます（[Microsoftの案内](https://support.microsoft.com/ja-jp/windows/security/windows-security/app-browser-control-in-the-windows-security-app)）。現時点でParaBus側の回避策はありません。OSの保護設定は変更しないでください。
 > - beta.2ではトレイに「初回導入が必要です」と表示されますが、再導入では解決しません。beta.3以降では、拒否を判定できた場合にアプリ制御によるブロックとして通知します。
 
 ![参加者ごとのチャンネルストリップとレベルメーターが並ぶ ParaBus の VC MIX 画面](assets/readme/mix.png)
+
+2026-12-04の2台PC試験は全項目OKでした（利用者報告、beta.9候補版1）。[試験記録と範囲](docs/BETA.txt)を参照してください。
 
 ## できること
 
@@ -28,7 +30,10 @@ Botの運用・録音前に[運用者向けのプライバシーと保存デー�
 - ASIO / WASAPIの音声デバイス選択と、物理入力からDiscordへのMONO / STEREO送信
 - 選択したMain Outputのch・VC MIX・User / Inputを、トラックごとに48 kHz・32-bit float・mono WAVで録音
 - Sceneの変更をプレビューしてから適用し、Recall Safeで保護
-- 緊急停止とブラウザーからの操作（実行PCまたは信頼できるLAN内の別PCから操作）
+- 出力セレクター（切り替え型/足し算型、フェード、長押しで追加/外す、OFF、最大8個）
+- TLS・機器ごとの権限・接続コード・IPv4範囲で保護した「別のPCからの操作」
+- SETUPの4タブと統合された外部操作設定、ROUTEで分かるセレクターのMUTE状態
+- 緊急停止と実行PCのブラウザーからの操作
 
 ![参加者ごとの Direct Out を出力chへ割り当てた ParaBus の ROUTE 画面](assets/readme/route.png)
 
@@ -41,16 +46,18 @@ Botの準備は[Discord設定](docs/DISCORD_RX.md)を参照してください。
 
 外部操作（Stream Deckなど）の使い方は[操作マニュアル](docs/manual.html#external-control)を参照してください。
 
-**Windows x64 ベータ版：[v0.1.0-beta.8](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.8)**
+**Windows x64 ベータ版：[v0.1.0-beta.9](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.9)**
 
-公開日: 2026-11-22（日本時間）。
+案内更新: 2026-12-04（日本時間）。配布リンクはbeta.9の公開後に有効になります。
 
-[ParaBus-windows-x64-v0.1.0-beta.8.zip をダウンロード](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.8/ParaBus-windows-x64-v0.1.0-beta.8.zip) ／
-[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.8/SHA256SUMS.txt)
+[ParaBus-windows-x64-v0.1.0-beta.9.zip をダウンロード](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.9/ParaBus-windows-x64-v0.1.0-beta.9.zip) ／
+[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.9/SHA256SUMS.txt)
 
 Node.js・対応ソース・第三者表記を同梱しています。新しい専用フォルダーへ展開してください。
 
 GitHubが表示する「Source code (zip)」は開発用ソースであり、起動用アプリではありません。
+
+LAN接続・出力セレクターのボタンには[Stream Deckプラグイン v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0)が必要です。鍵をWindows DPAPIで保存するため、v0.1.3へ戻すと鍵の入れ直しが必要です。
 
 ## 必要環境
 
@@ -98,13 +105,13 @@ Botは起動時に未接続で待機します。SETUPでBotを設定し、対象
 
 ## 更新
 
-依存パッケージ・音声native・Node.jsはbeta.7から変更していません。Node.jsは22.23.4です。
+依存パッケージ・音声native・Node.jsはbeta.8から変更していません。Node.jsは22.23.4です。
 
 設定と`.env`は、既定ではアプリのフォルダーに保存されます。新しい版を新しいフォルダーへ展開すると、
 Bot一覧は空の状態から始まり、前のフォルダーの設定は自動的には引き継がれません。
 WindowsのTokenは暗号化して`.env`に保存します。別のPCや別のWindowsアカウントへ設定をコピーした場合は、Tokenを入力し直してください。
 設定・録音をバックアップする場合は、暗号化された本人専用の場所で保護してください。
-新しいフォルダーへ.envをコピーして移行した場合、暗号化されるのはコピー先だけです。前の版のフォルダーの.envには暗号化されていないTokenが残ります。beta.8で動作を確認したら、前の版のフォルダーの.envを削除してください。前の版に戻す予定があるなら、戻すときにTokenを入力し直してください。
+beta.8からbeta.9へは、以下の書き出し・読み込みでBot設定だけを移します。.envや設定ファイルを手動コピーしません。元の運用フォルダーは保持してください。
 
 前後の版に以下の書き出し・読み込み機能がある場合は、実行PCの画面からBot設定を引き継げます。
 
@@ -113,13 +120,13 @@ WindowsのTokenは暗号化して`.env`に保存します。別のPCや別のWin
    保存済みTokenは再表示できないため、各BotのTokenはご自身の安全な保管先から用意してください。
 2. 録音停止・保存完了後に前の版を終了し、新しい版を新しい専用フォルダーへ展開します。
    既存の運用フォルダーへ上書きしないでください。
-3. 新しい版を開き、**SETUP → BOTS → Bot設定を読み込み** で書き出したJSONを選び、編集一覧の置換を確認します。
+3. 新しい版を開き、**SETUP → Botタブ → Bot設定を読み込み** で書き出したJSONを選び、編集一覧の置換を確認します。
    読み込みだけでは保存もBot接続も行われません。
 4. 各Botの **詳細** を開いてTokenを入れ直し、役割とServer / VC IDを確認して **設定を保存** を押します。
    準備ができたら、各Botの **接続** を明示的に押します。
 
-この書き出しで引き継ぐのはBot設定だけです。Token・Scene・音声デバイス・経路・PORTやLAN公開などの
-アプリ設定は含まれません。デバイスと経路は[マニュアル](docs/manual.html)に沿って設定し直し、
+この書き出しで引き継ぐのはBot設定だけです。Token・Scene・音声デバイス・経路・外部操作の機器/鍵・LAN設定・PORTなどの
+アプリ設定は含まれず、作り直します。デバイスと経路は[マニュアル](docs/manual.html)に沿って設定し直し、
 デバイスを開始する前にモニター音量を下げてください。
 この手順は既定の保存先を前提としており、`.env`やほかの設定ファイルの手動コピーは行いません。
 
