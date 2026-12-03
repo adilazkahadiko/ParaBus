@@ -15,6 +15,9 @@ test("MIX Bus DSP values/GR and post-master OUT meter update on existing DOM; LI
   assert.equal(refs.compGr.textContent, "COMP GR 7.3 dB"); assert.equal(refs.limiterGr.textContent, "LIMITER GR 2.8 dB"); assert.equal(refs.limiter.disabled, false);
   context.renderMasters({ state: "ON_AIR", buses: [bus] }); assert.equal(refs.limiter.disabled, true); assert.equal(refs.comp.disabled, false);
   bus.compressorPreset = "CUSTOM"; context.renderMasters({ state: "READY", buses: [bus] }); assert.equal(refs.comp.value, "CUSTOM");
+  assert.equal(refs.scope.textContent, "VC Bus");
+  (bus as any).groupSourceIds = []; context.renderMasters({ state: "READY", buses: [bus] }); assert.equal(refs.scope.textContent, "GROUP");
+  (bus as any).selector = {}; context.renderMasters({ state: "READY", buses: [bus] }); assert.equal(refs.scope.textContent, "SELECTOR");
 });
 test("participant detail summary shows HPF/COMP and GR, including custom values", () => {
   const refs = Object.fromEntries(["node", "number", "name", "scope", "approval", "allow", "cue", "busSendToggle", "busSendFader", "busSendNumber", "inputFill", "inputValue", "hpf", "comp", "compGr", "dspSummary"].map(key => [key, el()]));

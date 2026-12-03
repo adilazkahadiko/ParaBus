@@ -959,7 +959,7 @@ function physicalOutputClaims(currentSnapshot, ignore = {}) {
   const ignoredBusIds = new Set(ignore.busIds ?? []);
   for (const bus of currentSnapshot.buses) {
     if (bus.id === ignore.busId || ignoredBusIds.has(bus.id)) continue;
-    for (const route of bus.physicalOutputs ?? []) add(route.output, `VC MIX: ${bus.label}`);
+    for (const route of bus.physicalOutputs ?? []) add(route.output, `VC Bus: ${bus.label}`);
   }
   for (const channel of currentSnapshot.channels) {
     if (channel.id === ignore.channelId || !channel.directOutput) continue;
@@ -1068,7 +1068,7 @@ function mainOutputGuidance(currentSnapshot) {
   const busCount = currentSnapshot.buses.filter((bus) => bus.physicalOutputs?.some(inRange)).length;
   const directCount = currentSnapshot.channels.filter((channel) => inRange(channel.directOutput)).length;
   return busCount || directCount
-    ? `本線：VC MIX ${busCount}件 / Direct Out ${directCount}件`
+    ? `本線：VC Bus ${busCount}件 / Direct Out ${directCount}件`
     : "出力先chが未設定 → ROUTEで割り当て";
 }
 
@@ -1385,14 +1385,14 @@ function applyGroupBus() {
   const sourceBusIds = [...elements.groupBusMembers.querySelectorAll("input:checked")].map(box => box.value);
   const busId = elements.groupBusSelect.value, name = elements.groupBusName.value.trim();
   if (!busId && !name) return showNotice("グループ名を入力してください", true);
-  if (!confirm(`${sourceBusIds.length} VCをグループにまとめますか？\n各VC MIXのフェーダー・MUTEを反映します。既存の出力先は変更しません。`)) return;
+  if (!confirm(`${sourceBusIds.length} VCをグループにまとめますか？\n各VC Busのフェーダー・MUTEを反映します。既存の出力先は変更しません。`)) return;
   sendCommand(busId ? { type: "SET_GROUP_BUS_SOURCES", busId, sourceBusIds } : { type: "CREATE_VC_BUS", name, groupSourceIds: sourceBusIds });
 }
 
 function applyRouteOutput(busIds, output, mode, team = false) {
   if (!snapshot || snapshot.state === "ON_AIR" || snapshot.state === "FAULT") return;
   const buses = snapshot.buses.filter((bus) => busIds.includes(bus.id));
-  if (!buses.length || buses.length !== busIds.length) return showNotice("VC MIXを再確認してください", true);
+  if (!buses.length || buses.length !== busIds.length) return showNotice("VC Busを再確認してください", true);
   const teamBuses = teamRxBuses(snapshot);
   if (!team && teamBuses.length > 1 && commonTeamOutput(teamBuses) && buses.some(bus => teamBuses.some(member => member.id === bus.id))) return showNotice("TeamBus行から変更してください", true);
   const bot = team ? null : routeBots(snapshot, ["RX", "DUPLEX", "SPARE"]).find((candidate) => candidate.guildId === buses[0].linkedDiscordGuildId && candidate.voiceChannelId === buses[0].linkedDiscordVoiceChannelId);
@@ -1400,7 +1400,7 @@ function applyRouteOutput(busIds, output, mode, team = false) {
   if (output === null) {
     const assigned = buses.filter((bus) => bus.physicalOutputs?.length);
     const before = [...new Set(assigned.flatMap((bus) => bus.physicalOutputs.map((binding) => binding.output + 1)))].join("/");
-    if (!assigned.length || !confirm(`${name}の物理出力割り当てを解除しますか？\nOUT ${before} → 出力なし\n${assigned.length}個のVC MIXの割り当て全体が外れます。`)) return;
+    if (!assigned.length || !confirm(`${name}の物理出力割り当てを解除しますか？\nOUT ${before} → 出力なし\n${assigned.length}個のVC Busの割り当て全体が外れます。`)) return;
     for (const bus of assigned) sendCommand({ type: "CLEAR_BUS_OUTPUT", busId: bus.id });
     return;
   }
@@ -1944,7 +1944,7 @@ function restoreLegacyPost(channelId) {
   if (!localSettingsAvailable || !["SETUP", "READY"].includes(snapshot?.state)) return;
   const channel = legacyPostChannels(snapshot).find(channel => channel.id === channelId);
   if (!channel) return;
-  if (!confirm(`${channel.label}の旧POST設定を0 dB / ONに戻しますか？\nPOST経路から音が出る場合があります。VC MIX送出・PRE・CUEの設定は変更しません。`)) return;
+  if (!confirm(`${channel.label}の旧POST設定を0 dB / ONに戻しますか？\nPOST経路から音が出る場合があります。VC Bus送出・PRE・CUEの設定は変更しません。`)) return;
   // Restore level before opening the old mute. Never silently migrate stored profiles.
   if (sendCommand({ type: "SET_CHANNEL_FADER", channelId, db: 0 })) {
     sendCommand({ type: "SET_CHANNEL_MUTE", channelId, mute: false });
@@ -2099,9 +2099,9 @@ function renderParticipant(channel, refs, index, currentSnapshot, bus, showScope
   refs.busSendToggle.classList.toggle("on", sendOn);
   refs.busSendToggle.classList.toggle("off", Boolean(send && !sendOn));
   refs.busSendToggle.setAttribute("aria-pressed", String(sendOn));
-  refs.busSendToggle.setAttribute("aria-label", `${displayName} ${bus?.label ?? "VC MIX"} send ${sendOn ? "ON" : "OFF"}`);
-  refs.busSendFader.setAttribute("aria-label", `${displayName} ${bus?.label ?? "VC MIX"} send level`);
-  refs.busSendNumber.setAttribute("aria-label", `${displayName} ${bus?.label ?? "VC MIX"} send level numeric input`);
+  refs.busSendToggle.setAttribute("aria-label", `${displayName} ${bus?.label ?? "VC Bus"} send ${sendOn ? "ON" : "OFF"}`);
+  refs.busSendFader.setAttribute("aria-label", `${displayName} ${bus?.label ?? "VC Bus"} send level`);
+  refs.busSendNumber.setAttribute("aria-label", `${displayName} ${bus?.label ?? "VC Bus"} send level numeric input`);
   if (send && bus) syncFader(`send:${channel.id}:${bus.id}`, refs.busSendFader, refs.busSendNumber, send.gainDb);
 
   updateMeter(refs.inputFill, refs.inputValue, channel.inputMeter ?? channel.meter, true);
@@ -2244,7 +2244,7 @@ function renderMasters(currentSnapshot) {
     refs.node.querySelector("header").setAttribute("aria-pressed", String(Boolean(bot && bot.profileId === selectedMixBotProfileId)));
     refs.label.textContent = bot?.label ?? bus.label;
     refs.label.title = refs.label.textContent;
-    refs.scope.textContent = bot ? bus.label : "VC BUS";
+    refs.scope.textContent = bus.selector ? "SELECTOR" : bus.groupSourceIds != null ? "GROUP" : bot ? bus.label : "VC Bus";
     refs.scope.title = refs.scope.textContent;
     refs.fader.setAttribute("aria-label", `${bus.label} Master fader`);
     refs.number.setAttribute("aria-label", `${bus.label} Master level numeric input`);
@@ -2527,7 +2527,7 @@ function clearEventLog() {
 }
 
 function renderRecorderTracks(tracks) {
-  const kindLabels = { MATRIX: "MAIN", VC_BUS: "VC MIX PRE", DISCORD_USER: "USER PRE", LOCAL_INPUT: "INPUT PRE" };
+  const kindLabels = { MATRIX: "MAIN", VC_BUS: "VC Bus PRE", DISCORD_USER: "USER PRE", LOCAL_INPUT: "INPUT PRE" };
   const keyedTracks = tracks.map((track, index) => ({ key: `${index}:${track.kind}`, track }));
   const liveKeys = new Set(keyedTracks.map((entry) => entry.key));
   for (const [trackKey, refs] of recorderTrackRefs) {
@@ -2831,7 +2831,7 @@ function statusGuidance(currentSnapshot) {
   if (root) return { title: root.title, detail: root.summary, view: "status", target: ".status-stats" };
   if (output?.state !== "READY" || device?.backend !== "portaudio") return { title: "本線の物理出力は停止中", detail: "SETUPで出力デバイスを選択・開始してください。Mockでは音卓へ出力されません。", view: "setup", target: ".io-main" };
   const routing = mainOutputGuidance(currentSnapshot);
-  if (routing.startsWith("出力先chが未設定")) return { title: "本線の出力先chが未設定", detail: "ROUTEでVC MIXまたはDirect Outの出力先を割り当ててください。", view: "route", target: "#vc-route-list" };
+  if (routing.startsWith("出力先chが未設定")) return { title: "本線の出力先chが未設定", detail: "ROUTEでVC BusまたはDirect Outの出力先を割り当ててください。", view: "route", target: "#vc-route-list" };
   if (!currentSnapshot.operatorHealth) return { title: "状態情報を確認中", detail: "最新状態への更新と操作接続を確認してください。", view: "status", target: ".status-stats" };
   return { title: "機器・接続に障害なし", detail: "実音声はMIXのALLOW・ミュート・レベルと音卓側で確認してください。", view: null };
 }
@@ -3230,7 +3230,7 @@ elements.startRecording.addEventListener("click", () => {
   const matrixOutput = selection.outputs[0] ?? 0;
   const includeUsers = selection.channelIds.length > 0;
   const includeBuses = selection.busIds.length > 0;
-  const prompt = `選択した音声を録音しますか？\nMain Output: ${selection.outputs.map((output) => output + 1).join(", ") || "なし"}\nVC MIX: ${selection.busIds.length}件\nUser / Input: ${selection.channelIds.length}件\n対象は開始時に固定します。本線やCueの出力は変更しません。`;
+  const prompt = `選択した音声を録音しますか？\nMain Output: ${selection.outputs.map((output) => output + 1).join(", ") || "なし"}\nVC Bus: ${selection.busIds.length}件\nUser / Input: ${selection.channelIds.length}件\n対象は開始時に固定します。本線やCueの出力は変更しません。`;
   if (!confirm(prompt)) return;
   sendCommand({ type: "START_RECORDING", matrixOutput, includeUsers, includeBuses, selection, confirmed: true });
 });
