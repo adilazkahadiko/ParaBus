@@ -114,17 +114,18 @@ export function createOutputSelectorControls(root, sendCommand, { conflicts = ()
         const master = document.createElement('input'); master.type = 'range'; master.min = -90; master.max = 12; master.step = .5; master.dataset.master = bus.id;
         const db = document.createElement('output'); masterLabel.append(master, db);
         const meter = document.createElement('meter'); meter.min = 0; meter.max = 1; meter.setAttribute('aria-label', `${bus.label} 出力レベル`);
-        const mute = document.createElement('button'); mute.type = 'button'; mute.textContent = 'MUTE'; mute.dataset.mute = bus.id;
+        const mute = document.createElement('button'); mute.type = 'button'; mute.className = 'channel-toggle'; mute.dataset.mute = bus.id;
         const limiter = document.createElement('button'); limiter.type = 'button'; limiter.dataset.limiter = bus.id;
         const reduction = document.createElement('span');
         panel.append(title, status, teams, off, masterLabel, meter, mute, limiter, reduction);
-        views.set(bus.id, { panel, status, buttons, master, db, meter, off, mute, limiter, reduction });
+        views.set(bus.id, { panel, title, status, buttons, master, db, meter, off, mute, limiter, reduction });
         return panel;
       }));
     }
     for (const bus of buses) {
       const view = views.get(bus.id), state = bus.selector, selected = new Set(state.selectedBusIds);
       const output = bus.physicalOutputs.map(binding => binding.output + 1).join('/');
+      view.title.textContent = `${bus.label}${bus.mute ? ' · MUTE中' : ''}`;
       view.status.textContent = `OUT ${output || '未割当'} · ${state.mode === 'SWITCH' ? '切り替え型' : '足し算型'} · ${state.fadeMs} ms · ${selected.size ? `${selected.size}チーム${selected.size > 1 ? '（追加あり）' : ''}` : 'OFF'}${snapshot.emergencyMuted ? ' · 緊急ミュート中' : ''}`;
       for (const [id, button] of view.buttons) {
         const additional = state.mode === 'SWITCH' && selected.has(id) && id !== state.primaryBusId;
@@ -138,7 +139,11 @@ export function createOutputSelectorControls(root, sendCommand, { conflicts = ()
       view.db.textContent = `${bus.masterDb.toFixed(1)} dB`;
       view.meter.value = Math.min(1, Math.max(0, bus.meter.peak));
       view.reduction.textContent = ` GR ${bus.limiterGainReductionDb.toFixed(1)} dB`;
-      view.mute.setAttribute('aria-pressed', String(bus.mute));
+      view.mute.textContent = bus.mute ? 'MASTER MUTED' : 'MASTER ON';
+      view.mute.classList.toggle('on', !bus.mute);
+      view.mute.classList.toggle('off', bus.mute);
+      view.mute.setAttribute('aria-pressed', String(!bus.mute));
+      view.mute.setAttribute('aria-label', `${bus.label} MASTER ${bus.mute ? 'MUTED' : 'ON'}`);
       view.limiter.textContent = `LIMITER ${bus.limiterEnabled ? 'ON' : 'OFF'}`;
       view.limiter.setAttribute('aria-pressed', String(bus.limiterEnabled));
       view.limiter.disabled = !connected || snapshot.state !== 'SETUP';

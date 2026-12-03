@@ -86,6 +86,7 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
         row.append(details);
         for (const [action, title] of [["reissue", "再発行"], ["revoke", "取り消し"]]) {
           const button = document.createElement("button"); button.type = "button"; button.textContent = title; button.disabled = !setup;
+          if (action === "revoke") button.className = "danger-action";
           button.addEventListener("click", () => {
             if (lanControl && !confirm(action === 'reissue' ? '鍵を再発行しますか？古い鍵と接続コードは使えなくなります。' : 'この機器の鍵を取り消しますか？')) return;
             return operate({ action, deviceId: device.deviceId });

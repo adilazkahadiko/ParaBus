@@ -30,6 +30,21 @@ function fixture(overrides: Partial<OutputSelectorConfig> = {}) {
 }
 const near = (actual: number, expected: number, tolerance = 1e-6) => assert.ok(Math.abs(actual - expected) < tolerance, `${actual} ≈ ${expected}`);
 
+test('selector SET_BUS_MUTE silences its entire physical OUT and unmute restores audio, including a running crossfade', () => {
+  for (const fadeMs of [0, 10]) {
+    const f = fixture({ fadeMs });
+    f.select('a'); for (let n = 0; n < 12; n++) f.sample(); near(f.sample(), .1);
+    f.select('b'); f.sample();
+    const before = f.bus.selector!.legs.map(leg => leg.gain);
+    assert.equal(f.control.execute({ type: 'SET_BUS_MUTE', busId: f.selectorId, mute: true }).ok, true);
+    f.sample(); assert.ok(f.engine.outputs[0].every(value => value === 0), 'every muted OUT sample must be zero');
+    if (fadeMs) assert.notDeepEqual(f.bus.selector!.legs.map(leg => leg.gain), before, 'fade continues while muted');
+    assert.equal(f.control.execute({ type: 'SET_BUS_MUTE', busId: f.selectorId, mute: false }).ok, true);
+    f.sample(); assert.ok(f.engine.outputs[0].every(value => value > .09), 'unmute restores the in-progress mix');
+    for (let n = 0; n < 12; n++) f.sample(); near(f.sample(), .2);
+  }
+});
+
 test("switch/add/remove/no-op/OFF, including the last-team refusal", () => {
   const f = fixture(); near(f.sample(), 0);
   assert.equal(f.select("a").ok, true); near(f.sample(), .1);

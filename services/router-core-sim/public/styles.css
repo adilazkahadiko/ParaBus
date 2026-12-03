@@ -781,9 +781,10 @@ input[type="range"] {
 .external-device-settings-body { display: grid; gap: 14px; }
 #external-control-setup .external-control-port label { display: grid; align-items: start; }
 #external-control-setup .external-control-port { display: grid; }
-#external-control-setup input:not([type="checkbox"]), #external-control-setup select, #external-control-setup textarea {
+#external-control-setup input:not([type="checkbox"]), #external-control-setup select, #external-control-setup textarea, #participant-data input[type="search"] {
   min-height: 36px; padding: 7px 9px; border: 1px solid #3a5668; border-radius: 3px; background: #09131a; color: #f4f9fc; font-size: 13px;
 }
+#participant-data > label { display: grid; gap: 8px; max-width: 480px; }
 #external-ui-lan-warning { padding: 12px; border: 1px solid #80611c; background: #251e11; color: #ffcb72; }
 
 .bot-profile-toolbar {
