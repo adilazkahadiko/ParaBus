@@ -70,9 +70,9 @@
         </div>
         <div id="mix-bot-filter" class="mix-bot-filter" role="group" aria-label="表示する受信Bot"></div>
         <label class="mix-search">参加者検索 <input id="mix-search" type="search" placeholder="名前で絞り込み"></label>
-        <aside id="vc-masters" class="vc-masters" aria-label="全VC MIX Master">
+        <aside id="vc-masters" class="vc-masters" aria-label="全VC Bus Master">
           <div class="vc-masters-heading">
-            <h3>VC MIX</h3>
+            <h3>VC Bus</h3><small>CUE（PFL）はMASTER前 · <a href="/GLOSSARY.ja.md" target="_blank" rel="noopener">用語集</a></small>
           </div>
           <div id="vc-master-list" class="vc-master-list"></div>
         </aside>
@@ -131,8 +131,8 @@
                   </fieldset>
                 </details>
                 <details>
-                  <summary>VC MIX <span id="recorder-buses-count">0選択</span></summary>
-                  <fieldset aria-label="VC MIX録音対象">
+                  <summary>VC Bus <span id="recorder-buses-count">0選択</span></summary>
+                  <fieldset aria-label="VC Bus録音対象">
                     <div class="recorder-select-actions"><button type="button" data-recording-select="busIds" data-selected="true">すべて選択</button><button type="button" data-recording-select="busIds" data-selected="false">解除</button></div>
                     <div id="recorder-buses" class="recorder-choice-list"></div>
                   </fieldset>
@@ -253,9 +253,9 @@
             </details>
           </section>
           <section class="migration-controls" aria-label="VCグループ">
-            <h3>VC GROUP</h3>
+            <h3>GROUP</h3>
             <div class="io-route"><label>グループ<select id="group-bus-select"><option value="">新規作成</option></select></label><label>新規グループ名<input id="group-bus-name" maxlength="80" placeholder="赤チーム"></label><button id="apply-group-bus" type="button">グループを適用</button><button id="remove-group-bus" class="danger-action" type="button">グループを削除</button></div>
-            <fieldset id="group-bus-members"><legend>含めるVC MIX</legend></fieldset>
+            <fieldset id="group-bus-members"><legend>含めるVC Bus</legend></fieldset>
           </section>
           <section class="migration-controls" id="tx-assignment-panel">
             <h3>TX ASSIGNMENT</h3>
@@ -522,10 +522,10 @@
         <header><strong class="vc-master-label"></strong><small class="vc-master-scope"></small></header>
         <small class="vc-master-meter-label">OUT · MASTER後</small>
         <div class="vc-master-meter" aria-label="VC Bus post-master output meter"><span></span></div>
-        <input class="vc-master-fader" type="range" min="0" max="1000" step="1" value="780" aria-label="VC MIX Master fader" />
+        <input class="vc-master-fader" type="range" min="0" max="1000" step="1" value="780" aria-label="VC Bus Master fader" />
         <label class="level-number">
           <span class="visually-hidden">VC Master level</span>
-          <input class="vc-master-number" type="number" min="-90" max="12" step="0.1" value="0.0" aria-label="VC MIX Master level numeric input" />
+          <input class="vc-master-number" type="number" min="-90" max="12" step="0.1" value="0.0" aria-label="VC Bus Master level numeric input" />
           <span aria-hidden="true">dB</span>
         </label>
         <div class="vc-master-actions">
@@ -533,7 +533,6 @@
           <button class="vc-master-mute channel-toggle" type="button" aria-pressed="true">MASTER ON</button>
         </div>
         <div class="bus-dsp-controls"><label>COMP<select class="bus-comp-preset" aria-label="COMPプリセット"><option value="OFF">OFF</option><option value="WEAK">弱</option><option value="MEDIUM">中</option><option value="STRONG">強</option><option value="CUSTOM" disabled>カスタム</option></select></label><small class="bus-comp-gr">COMP GR 0.0 dB</small><button class="bus-limiter" type="button">LIMITER ON</button><small class="bus-limiter-gr">LIMITER GR 0.0 dB</small></div>
-        <small>CUE（PFL）はMASTER前</small>
       </section>
     </template>
 
@@ -577,7 +576,7 @@
 
           <div class="participant-controls">
             <label class="fader-label">
-              <span>VC MIX</span>
+              <span>VC Bus</span>
               <span class="fader-control">
                 <input class="bus-send-fader" type="range" min="0" max="1000" step="1" value="468" disabled />
                 <span class="fader-scale" aria-hidden="true">
@@ -591,8 +590,8 @@
             </label>
           </div>
           <label class="level-number strip-level-number">
-            <span class="visually-hidden">VC MIX send level</span>
-            <input class="bus-send-number" type="number" min="-90" max="12" step="0.1" value="-12.0" disabled aria-label="VC MIX send level numeric input" />
+            <span class="visually-hidden">VC Bus send level</span>
+            <input class="bus-send-number" type="number" min="-90" max="12" step="0.1" value="-12.0" disabled aria-label="VC Bus send level numeric input" />
             <span aria-hidden="true">dB</span>
           </label>
         </div>

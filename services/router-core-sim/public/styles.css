@@ -471,7 +471,7 @@ input[type="range"] {
 .vc-master-strip.selected { border-color: var(--blue); background: #142b3a; }
 .vc-master-strip header[role="button"] { cursor: pointer; border-radius: 3px; }
 .vc-master-strip header[role="button"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.vc-master-strip { min-width: 0; padding: 7px 5px; display: grid; grid-template-rows: 42px 14px 8px 112px 34px 30px auto auto; gap: 5px; border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: 3px; background: #0c1820; }
+.vc-master-strip { min-width: 0; padding: 7px 5px; display: grid; grid-template-rows: 42px 14px 8px 112px 34px 30px auto; gap: 5px; border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: 3px; background: #0c1820; }
 .vc-master-strip header { min-width: 0; display: grid; align-content: start; gap: 2px; }
 .vc-master-label, .vc-master-scope { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vc-master-label { font-size: 10px; }

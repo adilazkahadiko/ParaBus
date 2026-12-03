@@ -9,7 +9,7 @@ const script = readFileSync(new URL("../services/router-core-sim/public/app.js",
 const styles = readFileSync(new URL("../services/router-core-sim/public/styles.css", import.meta.url), "utf8");
 const serverSource = readFileSync(new URL("../services/router-core-sim/src/server.ts", import.meta.url), "utf8");
 
-test("participant controls only operate VC MIX send and expose no unused POST controls", () => {
+test("participant controls only operate VC Bus send and expose no unused POST controls", () => {
   const fields: Record<string, any> = {};
   const commands: any[] = [];
   const faders: any[] = [];
@@ -35,7 +35,7 @@ test("participant controls only operate VC MIX send and expose no unused POST co
   assert.deepEqual(commands.pop(), { type: "SET_VC_SEND", channelId: "guest", busId: "vc", mute: true });
   const mix = faders.find((fader) => fader.key().startsWith("send:"));
   assert.deepEqual(JSON.parse(JSON.stringify(mix.command(-6))), { type: "SET_VC_SEND", channelId: "guest", busId: "vc", db: -6 });
-  assert.equal(faders.length, 1, "only the VC MIX send fader is bound");
+  assert.equal(faders.length, 1, "only the VC Bus send fader is bound");
   fields['.participant-hpf'].listeners.click(); assert.deepEqual(commands.pop(), { type: 'SET_CHANNEL_HPF', channelId: 'guest', enabled: true });
   fields['.participant-comp-preset'].value = 'STRONG'; fields['.participant-comp-preset'].listeners.change(); assert.deepEqual(commands.pop(), { type: 'SET_CHANNEL_COMPRESSOR_PRESET', channelId: 'guest', preset: 'STRONG' });
   const strip = html.slice(html.indexOf('<template id="participant-template"'));
@@ -196,7 +196,7 @@ test("physical I/O guidance distinguishes device readiness from valid Main routi
   state.buses.push({ physicalOutputs: [{ output: 0 }, { output: 1 }] });
   state.channels.push({ directOutput: { output: 1 } }, { directOutput: { output: 4 } });
   const before = JSON.stringify(state);
-  assert.match(context.mainOutputGuidance(state), /VC MIX 1件 \/ Direct Out 1件/);
+  assert.match(context.mainOutputGuidance(state), /VC Bus 1件 \/ Direct Out 1件/);
   assert.match(manual, /設定済みでも.*ALLOW・ミュート・レベル/, "troubleshooting belongs in the manual rather than repeating under device controls");
   assert.equal(JSON.stringify(state), before, "guidance is read-only");
   state.output.state = "FAULT";
@@ -250,7 +250,7 @@ test("desktop operator surface separates MIX, ROUTE, STATUS, SESSION and Bot / I
   assert.match(script, /type: "SET_BUS_MUTE", busId: liveBus\.id, mute: !liveBus\.mute/);
   assert.match(script, /updateMeter\(refs\.meter, null, bus\.meter\)/);
   assert.match(script, /refs\.label\.textContent = bot\?\.label \?\? bus\.label/);
-  assert.match(script, /refs\.scope\.textContent = bot \? bus\.label : "VC BUS"/);
+  assert.match(script, /refs\.scope\.textContent = bus\.selector \? "SELECTOR" : bus\.groupSourceIds != null \? "GROUP" : bot \? bus\.label : "VC Bus"/);
   assert.doesNotMatch(html, />\s*(DIRECT|TABLET|TRAY)\s*</i);
   assert.doesNotMatch(html, />\s*SETUP WIZARD\s*</);
   assert.ok(html.indexOf('id="control-state"') < html.indexOf('id="application-control"'), "read-only health precedes safety controls");
@@ -433,7 +433,7 @@ test("desktop surface uses only approved operator, physical I/O and explicit TX 
     "SET_MONITOR_OUTPUT",
     "SET_GROUP_BUS_SOURCES",
     "SET_VC_SEND",
-    // Local SETUP recovery only; participant strips still expose VC MIX controls.
+    // Local SETUP recovery only; participant strips still expose VC Bus controls.
     "SET_CHANNEL_FADER",
     "SET_CHANNEL_MUTE",
     "CONNECT_DISCORD_BOT",
@@ -515,7 +515,7 @@ test("desktop SESSION requires Scene Preview and preserves recall safety locks",
   assert.match(script, /type: "SET_RECALL_SAFE", parameter, safe/, "Recall Safe is migrated without automatic Scene recall");
 });
 
-test("desktop SESSION records explicit Output, VC MIX and User selections with confirmation", () => {
+test("desktop SESSION records explicit Output, VC Bus and User selections with confirmation", () => {
   for (const id of [
     "recorder-state",
     "recorder-duration",
@@ -535,8 +535,8 @@ test("desktop SESSION records explicit Output, VC MIX and User selections with c
   assert.doesNotMatch(html, /チェックした音声ごとに、1chの48 kHz Float WAV/);
   assert.match(html, /DROPPED/);
   assert.match(script, /const preferredOutput = recorder\.startedAt \? recorder\.matrixOutput : currentMix\?\.physicalOutputs\?\.\[0\]\?\.output \?\? 0/);
-  assert.match(script, /MATRIX: "MAIN", VC_BUS: "VC MIX PRE", DISCORD_USER: "USER PRE", LOCAL_INPUT: "INPUT PRE"/);
-  assert.doesNotMatch(html, /VC MIXとUser \/ InputはPRE録音/);
+  assert.match(script, /MATRIX: "MAIN", VC_BUS: "VC Bus PRE", DISCORD_USER: "USER PRE", LOCAL_INPUT: "INPUT PRE"/);
+  assert.doesNotMatch(html, /VC BusとUser \/ InputはPRE録音/);
   assert.match(script, /type: "START_RECORDING", matrixOutput, includeUsers, includeBuses, selection, confirmed: true/);
   assert.match(script, /type: "STOP_RECORDING", confirmed: true/);
   assert.match(script, /録音を停止してWAV Headerを確定しますか/);
@@ -675,13 +675,13 @@ test("desktop Receiver Owner view preserves manual fail-closed recovery rules", 
   assert.doesNotMatch(script, /STALE_STATE[^\n]+SET_RECEIVER_OWNER/);
 });
 
-test("desktop MIX exposes only the active VC MIX send layer while physical mapping stays in ROUTE", () => {
+test("desktop MIX exposes only the active VC Bus send layer while physical mapping stays in ROUTE", () => {
   for (const className of [
     "bus-send-toggle",
     "bus-send-fader",
     "bus-send-number",
   ]) assert.match(html, new RegExp(`class="[^"]*${className}`), `missing desktop BUS control .${className}`);
-  assert.match(html, /<h3>VC MIX<\/h3>/);
+  assert.match(html, /<h3>VC Bus<\/h3>/);
   assert.match(script, /channel\.vcSends\?\.\[bus\.id\]/);
   assert.match(script, /type: "SET_VC_SEND"/);
   assert.match(script, /type: "SET_BUS_MUTE"/);
