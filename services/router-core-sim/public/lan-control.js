@@ -1,10 +1,13 @@
 /** Local SETUP management. A connection code is never inserted into the DOM,
  * storage, an error, or a log; the user's copy action sends it to the clipboard. */
-export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, clipboard = globalThis.navigator?.clipboard) {
+export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, clipboard = globalThis.navigator?.clipboard, { integrated = false } = {}) {
   if (!localSettingsAvailable) return;
   const $ = id => document.getElementById(id), nonce = document.querySelector('meta[name="dbr-session-nonce"]')?.content ?? '';
   const form = $('lan-control-form'), list = $('lan-control-devices');
   let busy = false, signature = '', addressSignature = '', hostSignature = '';
+  let latest;
+  const listeners = new Set();
+  const settingsCache = new Map();
   async function post(payload) {
     const response = await fetchRequest('/api/lan-control', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-dbr-session-nonce': nonce }, body: JSON.stringify(payload) });
     const result = await response.json();
@@ -14,7 +17,15 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
   async function operate(payload) {
     if (busy && payload.action !== 'stop') return;
     busy = true;
-    try { const result = await post(payload); render(result); $('lan-control-message').textContent = '保存しました'; }
+    try {
+      const result = await post(payload);
+      if (payload.action === 'scope') {
+        settingsCache.get(payload.deviceId)?.settings.fields.find(field => field.dataset.scopeSave === payload.deviceId)?.classList.remove('attention');
+        settingsCache.delete(payload.deviceId);
+      }
+      if (integrated && payload.action === 'configure') form.querySelector('button[type="submit"]')?.classList.remove('attention');
+      render(result); $('lan-control-message').textContent = '保存しました';
+    }
     catch (error) { $('lan-control-message').textContent = error.message; }
     finally { busy = false; }
   }
@@ -33,6 +44,8 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
     finally { busy = false; }
   }
   function render(state) {
+    latest = state;
+    for (const id of settingsCache.keys()) if (!state.devices.some(device => device.deviceId === id && !device.revoked)) settingsCache.delete(id);
     const setup = state.state === 'SETUP';
     $('lan-control-status').textContent = state.listening ? `TLS 1.3で待ち受け中: ${state.address}:${state.port}` : state.enabled ? 'ON（待ち受け停止中）' : 'OFF';
     $('lan-control-error').textContent = [state.error, state.protectionWarning].filter(Boolean).join(' ');
@@ -52,12 +65,21 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
     for (const input of form.elements) input.disabled = !setup;
     $('lan-control-stop').disabled = !state.enabled;
     $('lan-control-rotate').disabled = !setup || !state.address;
+    if (integrated) {
+      $('external-lan-summary').textContent = state.enabled ? `別のPC：ON（${state.address || 'IP未選択'}:${state.port}）` : '別のPC：OFF';
+      const details = $('lan-control-setup');
+      if (state.enabled && (!state.address || !state.listening) || state.error || state.protectionWarning) details.open = true;
+      for (const listener of listeners) listener();
+      return;
+    }
     const next = JSON.stringify([setup, state.devices, state.selectors, Boolean(state.fingerprint)]);
     if (signature === next) return;
     signature = next;
     const expanded = new Set([...list.children].filter(row => row.open).map(row => row.dataset.deviceId));
-    list.replaceChildren(...state.devices.map(device => {
-      const row = document.createElement('details'); row.dataset.deviceId = device.deviceId; row.open = expanded.has(device.deviceId);
+    list.replaceChildren(...state.devices.map(device => deviceRow(state, device, setup, expanded.has(device.deviceId))));
+  }
+  function deviceRow(state, device, setup, expanded = false) {
+      const row = document.createElement('details'); row.dataset.deviceId = device.deviceId; row.open = expanded;
       const summary = document.createElement('summary'); summary.textContent = `${device.name}${device.revoked ? '（取り消し済み）' : ''}`; row.append(summary);
       if (device.revoked) return row;
       const enabledLabel = document.createElement('label'), enabled = document.createElement('input'); enabled.type = 'checkbox'; enabled.checked = device.enabled; enabled.disabled = !setup;
@@ -79,6 +101,10 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
       }
       row.append(groups);
       const save = document.createElement('button'); save.type = 'button'; save.textContent = '機器の設定を保存'; save.disabled = !setup;
+      save.dataset.scopeSave = device.deviceId;
+      if (integrated) for (const input of [enabled, ips, ...choices.map(choice => choice.input), ...groupChoices.map(choice => choice.input)]) {
+        for (const event of ['input', 'change']) input.addEventListener(event, () => save.classList.add('attention'));
+      }
       save.addEventListener('click', () => {
         const addresses = ips.value.split(/[\s,]+/).filter(Boolean);
         if (addresses.some(address => /\/(1[6-9]|2[0-3])$/.test(address)) && !confirm('共用ネットワークでは、ほかのスタジオのPCも含まれる可能性があります。この範囲を保存しますか？')) return;
@@ -87,9 +113,25 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
       const masked = document.createElement('p'); masked.textContent = '接続コード: parabus1:••••••••（鍵を含むため伏せています）';
       const copy = document.createElement('button'); copy.type = 'button'; copy.textContent = '接続コードをコピー'; copy.disabled = !setup || !state.fingerprint || !device.enabled; copy.addEventListener('click', () => copyCode(device.deviceId));
       row.append(save, masked, copy); return row;
-    }));
-  }
+    }
+  const controller = {
+    get state() { return latest; },
+    subscribe(callback) { listeners.add(callback); return () => listeners.delete(callback); },
+    async refresh() { render(await post({ action: 'status' })); },
+    deviceSettings(id, setup) {
+      const device = latest?.devices.find(device => device.deviceId === id);
+      if (!device || device.revoked) return null;
+      const key = JSON.stringify([setup, device, latest.selectors, Boolean(latest.fingerprint)]);
+      if (settingsCache.get(id)?.key === key) return settingsCache.get(id).settings;
+      const row = deviceRow(latest, device, setup);
+      const settings = { fields: [...row.children].slice(1, -1), copy: row.lastElementChild,
+        summary: `${device.enabled ? '別のPCからも' : 'このPCのみ'} / 担当：${latest.selectors.filter(selector => device.selectorIds.includes(selector.selectorId)).map(selector => selector.name).join('、') || 'なし'}`,
+        enabled: device.enabled };
+      settingsCache.set(id, { key, settings }); return settings;
+    },
+  };
   form.addEventListener('submit', event => { event.preventDefault(); void operate({ action: 'configure', enabled: $('lan-control-enabled').checked, address: $('lan-control-address').value, port: Number($('lan-control-port').value) }); });
+  if (integrated) for (const event of ['input', 'change']) form.addEventListener(event, () => form.querySelector('button[type="submit"]')?.classList.add('attention'));
   $('lan-control-stop').addEventListener('click', () => operate({ action: 'stop' }));
   $('lan-control-rotate').addEventListener('click', () => { if (confirm('証明書の指紋が変わります。すべての機器で接続コードを貼り直す必要があります。証明書を作り直しますか？')) void operate({ action: 'rotate', confirmed: true }); });
   const poll = async () => {
@@ -98,4 +140,5 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
     setTimeout(poll, 2000);
   };
   void poll();
+  return controller;
 }

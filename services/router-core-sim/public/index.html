@@ -356,7 +356,9 @@
             <p>旧版のレベル・ミュートが残っています。POSTのDirect Out / Matrixだけに影響します。必要な場合のみSETUP / READYで解除してください。</p>
             <div id="legacy-post-list"></div>
           </section>
-          <section class="io-panel" aria-labelledby="io-title">
+<p id="token-protection-warning" class="callout warning" role="alert" hidden></p>
+<div class="setup-tabs" role="tablist" aria-label="SETUPの項目"><button id="setup-tab-audio" type="button" role="tab" data-setup-tab="audio" data-tab-label="音声機器" aria-controls="setup-panel-audio" aria-selected="true" tabindex="0">音声機器</button><button id="setup-tab-bots" type="button" role="tab" data-setup-tab="bots" data-tab-label="Bot" aria-controls="setup-panel-bots" aria-selected="false" tabindex="-1">Bot</button><button id="setup-tab-external" type="button" role="tab" data-setup-tab="external" data-tab-label="外部操作" aria-controls="setup-panel-external" aria-selected="false" tabindex="-1">外部操作</button><button id="setup-tab-app" type="button" role="tab" data-setup-tab="app" data-tab-label="アプリ・データ" aria-controls="setup-panel-app" aria-selected="false" tabindex="-1">アプリ・データ</button></div>
+<div id="setup-panel-audio" class="setup-tab-panel" role="tabpanel" aria-labelledby="setup-tab-audio" tabindex="0">          <section class="io-panel" aria-labelledby="io-title">
             <header>
               <div>
                 <h3 id="io-title">AUDIO DEVICES</h3>
@@ -438,7 +440,8 @@
             </details>
           </section>
 
-          <form id="bot-setup-form" class="bot-profile-panel" autocomplete="off" data-local-only>
+</div>
+<div id="setup-panel-bots" class="setup-tab-panel" role="tabpanel" aria-labelledby="setup-tab-bots" tabindex="0" hidden>          <form id="bot-setup-form" class="bot-profile-panel" autocomplete="off" data-local-only>
             <div class="setup-bots setup-panel">
               <p data-local-access-note hidden>このPCからのみ設定できます</p>
               <header class="bot-profile-toolbar">
@@ -451,7 +454,7 @@
               <label class="shared-guild-setting">共通Server ID<input id="shared-guild-id" type="text" inputmode="numeric" maxlength="20" spellcheck="false" placeholder="新しいBotにも自動入力"></label>
               <div class="bot-add-actions"><button id="export-bot-profiles" type="button">Bot設定を書き出し（Tokenなし）</button><label>Bot設定を読み込み<input id="import-bot-profiles" type="file" accept="application/json,.json"></label></div>
               <p class="security-note">Tokenは保存後に再表示されません</p>
-              <p id="token-protection-warning" class="callout warning" role="alert" hidden></p>
+
               <div class="bulk-bot-tokens">
                 <label for="bulk-bot-tokens">Bot Token をまとめて追加</label>
                 <textarea id="bulk-bot-tokens" rows="3" autocomplete="off" spellcheck="false" placeholder="Tokenを1行に1つずつ貼り付け"></textarea>
@@ -463,65 +466,28 @@
                 <button id="save-bot-profiles" class="primary-action" type="submit">設定を保存</button>
               </div>
             </div>
-            <div class="setup-app-settings setup-panel">
-              <h3>アプリ設定</h3>
-              <section class="application-settings" aria-labelledby="application-settings-title">
-                <div>
-                  <h3 id="application-settings-title">APPLICATION</h3>
-                  <small>次回起動から反映されます</small>
-                </div>
-                <label>
-                  <span>PORT</span>
-                  <input id="application-port" type="number" min="1024" max="65535" step="1" required>
-                </label>
-                <label class="enabled-check"><input id="lan-access-enabled" type="checkbox"><span>メインUIをLAN公開する（認証なし）</span></label>
-              </section>
-              <section class="application-settings" aria-label="メインUIのLAN公開">
-                <div><h3>ACCESS</h3><p id="lan-access-status">このPCのみ（127.0.0.1）</p></div>
-                <p>別のPCからセレクターなどを操作するだけなら、認証つきの『別のPCからの操作』を使ってください。</p>
-              </section>
-              <div class="setup-runtime"><button id="save-application-settings" class="primary-action" type="submit">設定を保存</button></div>
-            </div>
-          </form>
-          <section id="lan-control-setup" class="application-settings setup-panel" aria-labelledby="lan-control-title" data-local-only>
-            <h3 id="lan-control-title">別のPCからの操作</h3>
-            <p>認証つきTLS 1.3専用。初回、Windowsのファイアウォールの許可画面が出たら、自分で許可してください。アプリは規則を追加・変更しません。</p>
-            <p>共用ネットワークでは、必要な機器・IP・操作だけを許可してください。使い終わったらOFFにしてください。</p>
-            <p id="lan-control-status" role="status">確認中</p><p id="lan-control-error" role="alert"></p>
-            <form id="lan-control-form">
-              <label><input id="lan-control-enabled" type="checkbox">別のPCからの操作をONにする</label>
-              <label>このPCのIPv4アドレス<select id="lan-control-address" required><option value="">IPv4アドレスを選んでください</option></select></label>
-              <label>ポート<input id="lan-control-port" type="number" min="1024" max="65535" value="4176" required></label>
-              <button type="submit">適用する</button>
-            </form>
-            <button id="lan-control-stop" type="button" class="danger-action">OFFにする</button>
-            <p>証明書のSHA-256指紋: <code id="lan-control-fingerprint"></code></p>
-            <button id="lan-control-rotate" type="button">証明書を作り直す</button>
-            <p>接続コードには鍵が含まれます。人に見せない・チャットに貼らないでください。Tier Bは「外部操作」の許可と、操作ごとの確認も必要です。</p>
-            <p>「外部操作」で登録した機器を設定してください。すべての機器は、別PCからの使用・追加の操作グループとも既定でOFFです。</p>
-            <div id="lan-control-devices"></div><p id="lan-control-message" role="status"></p>
-          </section>
-          <section id="external-control-setup" class="application-settings setup-panel" aria-labelledby="external-control-title" data-local-only>
-            <h3 id="external-control-title">外部操作（Stream Deck など）</h3>
-            <div class="external-control-connection">
-              <span id="external-control-setup-status" class="status" data-local-only>外部操作: 確認中</span>
-              <p id="external-control-url"></p>
-              <button id="external-control-enable" class="primary-action" type="button">外部操作を有効にする</button>
-            </div>
-            <form id="external-control-port-form" class="external-control-port">
-              <label>ポート（再起動後に反映）<input id="external-control-port" type="number" min="1" max="65535" required /></label>
-              <button type="submit">ポートを保存</button>
-            </form>
-            <h4>接続する機器</h4>
-            <form id="external-control-register" autocomplete="off">
-              <label>機器名<input id="external-control-name" maxlength="80" required /></label>
-              <label><input id="external-control-names" type="checkbox" />Discord表示名の読み取りを許可</label>
-              <button type="submit">機器を登録</button>
-            </form>
-            <p id="external-control-message" role="status"></p>
-            <ul id="external-control-devices"></ul>
-          </section>
-          <section id="participant-data" class="setup-panel" aria-labelledby="participant-data-title" data-local-only>
+</form>
+</div>
+<div id="setup-panel-external" class="setup-tab-panel" role="tabpanel" aria-labelledby="setup-tab-external" tabindex="0" hidden><section id="external-control-setup" class="external-control-panel" aria-labelledby="external-control-title" data-local-only>
+ <h3 id="external-control-title">外部操作</h3>
+ <section class="external-section external-summary"><div class="external-control-connection"><span id="external-control-setup-status" role="status">このPC：確認中</span><span id="external-lan-summary" role="status">別のPC：確認中</span><button id="external-control-setup-stop" type="button" class="danger-action">外部操作を止める</button></div>
+ <p id="external-ui-lan-warning" class="callout warning" role="alert" hidden>メインUIのLAN公開中（認証なし）</p><button id="external-control-enable" class="primary-action" type="button">外部操作を有効にする</button></section>
+ <section class="external-section"><h4>機器</h4><p>接続コードには鍵が含まれます。人に見せないでください。</p>
+ <form id="external-control-register" autocomplete="off"><label>機器名<input id="external-control-name" maxlength="80" required></label><label><input id="external-control-names" type="checkbox">Discord表示名の読み取りを許可</label><button type="submit" class="primary-action">登録</button></form>
+ <p id="external-control-message" role="status"></p><ul id="external-control-devices"></ul></section>
+ <details id="lan-control-setup" class="external-section" aria-labelledby="lan-control-title"><summary id="lan-control-title">別のPCから受け付ける設定</summary>
+ <p id="lan-control-status" role="status">確認中</p><p id="lan-control-error" role="alert"></p>
+ <form id="lan-control-form"><label><input id="lan-control-enabled" type="checkbox">別のPCからの操作をONにする</label>
+ <label>このPCのIPv4アドレス<select id="lan-control-address" required><option value="">IPv4アドレスを選んでください</option></select></label>
+ <label>ポート<input id="lan-control-port" type="number" min="1024" max="65535" value="4176" required></label><button type="submit" class="primary-action">適用する</button></form>
+ <button id="lan-control-stop" type="button" class="danger-action">OFFにする</button>
+ <p>証明書のSHA-256指紋: <code id="lan-control-fingerprint"></code></p><button id="lan-control-rotate" type="button">証明書を作り直す</button>
+ <p id="lan-control-message" role="status"></p></details>
+ <details id="external-control-advanced" class="external-section"><summary>詳細</summary><p id="external-control-url"></p>
+ <form id="external-control-port-form" class="external-control-port"><label>外部操作（このPC）のポート（再起動後に反映）<input id="external-control-port" type="number" min="1" max="65535" required></label><button type="submit">ポートを保存</button></form>
+ <form id="lan-access-form"><h4>メインUIのLAN公開（認証なし）</h4><label class="enabled-check"><input id="lan-access-enabled" type="checkbox"><span>メインUIをLAN公開する（認証なし）</span></label><p id="lan-access-status">このPCのみ（127.0.0.1）</p><p>別のPCからセレクターなどを操作するだけなら、認証つきの「別のPCからの操作」を使ってください。変更は次回起動から反映されます。</p><button id="save-lan-access" class="primary-action" type="submit">設定を保存</button></form></details>
+ <details class="external-section"><summary>注意事項</summary><p>認証つきの別PC操作はTLS 1.3専用です。初回のWindowsファイアウォール許可画面は利用者自身で許可してください。アプリは規則を追加・変更しません。</p><p>共用ネットワークでは必要な機器・IP・操作だけを許可し、使い終わったらOFFにしてください。接続コードは人に見せない・チャットに貼らないでください。</p><p>段階Bは機器ごとの許可と操作ごとのarm/execute確認が必要です。設定・Bot接続・データ削除はLANから使えません。</p></details></section></div>
+<div id="setup-panel-app" class="setup-tab-panel" role="tabpanel" aria-labelledby="setup-tab-app" tabindex="0" hidden><form id="application-settings-form" class="setup-app-settings setup-panel" data-local-only><h3>アプリ設定</h3><section class="application-settings" aria-labelledby="application-settings-title"><div><h3 id="application-settings-title">APPLICATION</h3><small>次回起動から反映されます</small></div><label><span>PORT</span><input id="application-port" type="number" min="1024" max="65535" step="1" required></label></section><div class="setup-runtime"><button id="save-application-settings" class="primary-action" type="submit">設定を保存</button></div></form>          <section id="participant-data" class="setup-panel" aria-labelledby="participant-data-title" data-local-only>
             <h3 id="participant-data-title">参加者データ</h3>
             <p>本人のDiscord IDと照合してください。参加者設定と、全シーン内のその人のチャンネル値を削除します。接続中は削除できません。</p>
             <label>表示名・Discord IDで検索<input type="search" data-participant-search autocomplete="off" /></label>
@@ -540,6 +506,7 @@
             <button id="restart-router" class="danger-action" type="button" disabled>ParaBus本体を再起動</button>
             <button id="shutdown-router" class="danger-action" type="button" disabled>ParaBus を終了</button>
           </section>
+</div>
 
         </div>
       </section>

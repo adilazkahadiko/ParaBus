@@ -1,10 +1,12 @@
 /** Local desktop management only; Bearer credentials never enter desktop state or storage. */
-export function mountExternalControl(localSettingsAvailable, fetchRequest = fetch) {
+export function mountExternalControl(localSettingsAvailable, fetchRequest = fetch, lanControl) {
   const $ = id => document.getElementById(id);
   if (!localSettingsAvailable) return;
   const nonce = document.querySelector('meta[name="dbr-session-nonce"]')?.content ?? "";
   const dialog = $("external-control-token-dialog"), tokenNode = $("external-control-token");
   let tokenTimer, busy = false, devicesSignature = "";
+  let latest;
+  const rowCache = new Map();
   const setStatus = text => {
     for (const id of ["external-control-status", "external-control-setup-status"]) $(id).textContent = text;
   };
@@ -22,19 +24,31 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
   }
   async function refresh() {
     const state = await post({ action: "status" });
+    latest = state;
     setStatus(`外部操作: ${state.stopSaveFailed ? "停止済み（保存に失敗）" : state.enabled ? "有効" : "無効"} / 接続中 ${state.activeDeviceCount} 台${state.activeDeviceNames.length ? ` (${state.activeDeviceNames.join("、")})` : ""}`);
     $("external-control-url").textContent = `${state.url}${state.available ? "" : " — 利用不可（ポートの競合・登録ファイルを確認）"}${state.port !== state.activePort ? ` / 再起動後のポート: ${state.port}` : ""}`;
     const setup = state.state === "SETUP";
     $("external-control-enable").disabled = !setup || state.enabled || !state.available;
+    if (lanControl) {
+      $("external-control-setup-status").textContent = `このPC：${state.enabled ? 'ON' : 'OFF'}（${state.activePort}）${state.stopSaveFailed ? '・停止済み／保存に失敗' : ''}`;
+      $("external-control-enable").hidden = state.enabled;
+    }
     for (const form of [$("external-control-register"), $("external-control-port-form")]) for (const input of form.elements) input.disabled = !setup;
     if (document.activeElement !== $("external-control-port")) $("external-control-port").value = state.port;
-    const signature = JSON.stringify([setup, state.devices]);
+    renderDevices(state, setup);
+  }
+  function renderDevices(state, setup) {
+    if (lanControl?.state && lanControl.state.state !== 'SETUP') setup = false;
+    const signature = JSON.stringify([setup, state.devices, lanControl?.state?.devices, lanControl?.state?.selectors, Boolean(lanControl?.state?.fingerprint)]);
     if (signature === devicesSignature) return;
     devicesSignature = signature;
     const list = $("external-control-devices");
-    const expanded = new Set([...list.children].filter(row => row.lastElementChild?.open).map(row => row.dataset.deviceId));
+    for (const id of rowCache.keys()) if (!state.devices.some(device => device.deviceId === id)) rowCache.delete(id);
+    const expanded = new Set([...list.children].filter(row => lanControl ? row.querySelector('.external-tier-b')?.open : row.lastElementChild?.open).map(row => row.dataset.deviceId));
     list.replaceChildren();
     for (const device of state.devices) {
+      const cacheKey = JSON.stringify([setup, device, lanControl?.state?.devices.find(scope => scope.deviceId === device.deviceId), lanControl?.state?.selectors, Boolean(lanControl?.state?.fingerprint)]);
+      if (lanControl && rowCache.get(device.deviceId)?.key === cacheKey) { list.append(rowCache.get(device.deviceId).row); continue; }
       const row = document.createElement("li"), controls = document.createElement("div"), name = document.createElement("span");
       row.className = "external-device"; row.dataset.deviceId = device.deviceId;
       controls.className = "external-device-controls"; row.append(controls);
@@ -42,7 +56,7 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
       if (!device.revoked) {
         const label = document.createElement("label"), readNames = document.createElement("input");
         readNames.type = "checkbox"; readNames.checked = device.readDisplayNames; readNames.disabled = !setup;
-        label.append(readNames, document.createTextNode("表示名の読み取り")); controls.append(label);
+        label.append(readNames, document.createTextNode("Discord表示名の読み取り")); controls.append(label);
         const tierB = document.createElement("fieldset"), legend = document.createElement("legend");
         legend.textContent = "段階Bの許可（操作ごとに確認が必要）"; tierB.append(legend);
         tierB.className = "external-tier-b-grid"; legend.className = "visually-hidden";
@@ -72,11 +86,35 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
         row.append(details);
         for (const [action, title] of [["reissue", "再発行"], ["revoke", "取り消し"]]) {
           const button = document.createElement("button"); button.type = "button"; button.textContent = title; button.disabled = !setup;
-          button.addEventListener("click", () => operate({ action, deviceId: device.deviceId })); controls.append(button);
+          button.addEventListener("click", () => {
+            if (lanControl && !confirm(action === 'reissue' ? '鍵を再発行しますか？古い鍵と接続コードは使えなくなります。' : 'この機器の鍵を取り消しますか？')) return;
+            return operate({ action, deviceId: device.deviceId });
+          }); controls.append(button);
         }
       } else {
         const button = document.createElement("button"); button.type = "button"; button.textContent = "削除"; button.disabled = !setup;
-        button.addEventListener("click", () => operate({ action: "delete", deviceId: device.deviceId })); controls.append(button);
+        button.addEventListener("click", () => { if (lanControl && !confirm('取り消し済みの機器を削除しますか？')) return; return operate({ action: "delete", deviceId: device.deviceId }); }); controls.append(button);
+      }
+      if (lanControl) {
+        const details = document.createElement('details'), summary = document.createElement('summary'), header = document.createElement('div'), settings = document.createElement('button'), body = document.createElement('div');
+        const previous = rowCache.get(device.deviceId)?.row;
+        details.className = 'external-device-settings'; details.open = previous?.lastElementChild?.open ?? false;
+        summary.textContent = '機器の設定'; summary.hidden = true; body.className = 'external-device-settings-body'; details.append(summary, body);
+        details.id = `external-device-settings-${device.deviceId}`;
+        header.className = 'external-device-header'; header.append(name);
+        const scope = lanControl.deviceSettings(device.deviceId, setup), scopeLabel = document.createElement('span');
+        scopeLabel.textContent = device.revoked ? '取り消し済み' : scope?.summary ?? '別のPCの設定を読込中'; header.append(scopeLabel);
+        settings.type = 'button'; settings.textContent = '設定'; settings.setAttribute('aria-expanded', String(details.open));
+        settings.setAttribute('aria-controls', details.id);
+        settings.addEventListener('click', () => { details.open = !details.open; settings.setAttribute('aria-expanded', String(details.open)); });
+        header.append(settings); if (scope?.enabled) header.append(scope.copy);
+        // Move the existing permission/actions into the one expandable settings area.
+        body.append(controls, ...[...row.children].filter(child => child !== controls));
+        if (scope) body.append(...scope.fields);
+        if (!device.revoked) {
+          const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '削除（先に鍵を取り消してください）'; remove.disabled = true; body.append(remove);
+        }
+        row.replaceChildren(header, details); rowCache.set(device.deviceId, { key: cacheKey, row });
       }
       list.append(row);
     }
@@ -88,10 +126,12 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
       if (result.token) { tokenNode.textContent = result.token; dialog.showModal(); tokenTimer = setTimeout(clearToken, 60000); }
       if (payload.action === "register") $("external-control-name").value = "";
       $("external-control-message").textContent = "保存しました"; await refresh();
+      if (lanControl) await lanControl.refresh();
     } catch (error) { $("external-control-message").textContent = error.message; }
     finally { busy = false; }
   }
   $("external-control-stop").addEventListener("click", () => operate({ action: "stop" }));
+  $("external-control-setup-stop")?.addEventListener("click", () => operate({ action: "stop" }));
   $("external-control-enable").addEventListener("click", () => operate({ action: "enable" }));
   $("external-control-register").addEventListener("submit", event => { event.preventDefault(); void operate({ action: "register", name: $("external-control-name").value, readDisplayNames: $("external-control-names").checked }); });
   $("external-control-port-form").addEventListener("submit", event => { event.preventDefault(); void operate({ action: "port", port: Number($("external-control-port").value) }); });
@@ -101,4 +141,5 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
     setTimeout(poll, 2000);
   };
   void poll();
+  lanControl?.subscribe(() => { if (latest) renderDevices(latest, latest.state === 'SETUP'); });
 }

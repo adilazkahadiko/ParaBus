@@ -279,7 +279,7 @@ test("STATUS separates Main and Cue faults and its guidance only navigates", () 
   let scrolled = false;
   const target: any = { closest: () => null, scrollIntoView: () => { scrolled = true; } };
   const context: any = {
-    elements, snapshot: state, statusStatsBaseline: null, statusEventSignature: "",
+    setupTabs: { reveal() {} }, elements, snapshot: state, statusStatsBaseline: null, statusEventSignature: "",
     document: { querySelector: () => target, createElement: () => ({ textContent: "" }) },
     renderStatusBreakdown() {}, showView: (name: string) => { view = name; },
     sendCommand() { assert.fail("STATUS must not send audio commands"); },
@@ -704,8 +704,8 @@ test("compact Bot rows show configuration and live state without changing connec
   const cards = [makeCard("rx1"), makeCard("rx2"), makeCard("rx3")];
   const state = { state: "SETUP", discord: { bots: [{ profileId: "rx1", health: "READY", guildName: "Server", voiceChannelName: "Team 1" }, { profileId: "rx2", health: "FAULT" }], availableVoiceChannels: [] } };
   const context: any = {
-    elements: { appPort: {}, lanAccessEnabled: {}, sharedGuildId: {}, importBotProfiles: {}, exportBotProfiles: {}, tabletEnabled: {}, tabletPort: {}, saveBotProfiles: {}, saveApplicationSettings: {}, botProfileList: { querySelectorAll: () => cards } },
-    botRecoveries: new Map(), settingsDirty: false, settingsLoading: false, settingsSaving: false, localSettingsAvailable: true, settingsSnapshot: {},
+    elements: { appPort: {}, lanAccessEnabled: {}, sharedGuildId: {}, importBotProfiles: {}, exportBotProfiles: {}, tabletEnabled: {}, tabletPort: {}, saveBotProfiles: {}, saveApplicationSettings: {}, saveLanAccess: {}, botProfileList: { querySelectorAll: () => cards } },
+    botRecoveries: new Map(), settingsDirtySections: new Set(), settingsDirty: false, settingsLoading: false, settingsSaving: false, localSettingsAvailable: true, settingsSnapshot: {},
     updateBotProfileCount() {}, updateBotProfileTxFields() {}, refreshBotProfileLocationOptions() {}, sendCommand() { assert.fail("display-only update must not send a command"); },
   };
   const start = script.indexOf("function renderSetupRuntime(");
@@ -762,7 +762,7 @@ test("desktop SETUP manages multiple Bot profiles without exposing tokens or cha
   assert.match(script, /method: "POST"/);
   assert.match(script, /"x-dbr-session-nonce": desktopSessionNonce/);
   assert.match(script, /const bots = cards\.map\(botSettingsFromCard\)/);
-  assert.match(script, /body: JSON\.stringify\(\{ bots, operator: \{ port: Number\(elements\.appPort\.value\), lanAccess: elements\.lanAccessEnabled\.checked \} \}\)/);
+  assert.match(script, /body: JSON\.stringify\(settingsSavePayload\(settingsSnapshot, section,/);
   assert.match(script, /接続中Botの状態は変更しません/);
   assert.match(script, /先にBot設定を保存してください/);
   assert.match(script, /先にこのBotを切断してください/);

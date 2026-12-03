@@ -5,13 +5,16 @@ import { mergeMeterSnapshot } from "./meter-snapshot.js";
 import { mountExternalControl } from "./external-control.js";
 import { mountLanControl } from "./lan-control.js";
 import { createOutputSelectorControls } from "./output-selectors.js";
+import { createSetupTabs } from "./setup-tabs.js";
+import { settingsSavePayload } from "./setup-settings.js";
 
 const renderOutputSelectors = createOutputSelectorControls(document.querySelector('#output-selectors'), sendCommand, { conflicts: selectedOutputConflict, notice: showNotice });
 
 const desktopAccess = JSON.parse(document.querySelector("#desktop-access")?.textContent || "{}");
 const localSettingsAvailable = desktopAccess.localSettingsAvailable !== false;
-mountExternalControl(localSettingsAvailable);
-mountLanControl(localSettingsAvailable);
+const lanControl = mountLanControl(localSettingsAvailable, fetch, globalThis.navigator?.clipboard, { integrated: true });
+mountExternalControl(localSettingsAvailable, fetch, lanControl);
+const setupTabs = createSetupTabs(document.querySelector('#setup-view'));
 mountSupportBundle(document.querySelector("#support-bundle"), fetch, localSettingsAvailable);
 const participantDataView = mountParticipantData(document.querySelector("#participant-data"), fetch, localSettingsAvailable);
 
@@ -151,6 +154,9 @@ const elements = {
   recorderMessage: document.querySelector("#recorder-message"),
   recorderTracks: document.querySelector("#recorder-tracks"),
   setupForm: document.querySelector("#bot-setup-form"),
+  applicationSettingsForm: document.querySelector("#application-settings-form"),
+  lanAccessForm: document.querySelector("#lan-access-form"),
+  saveLanAccess: document.querySelector("#save-lan-access"),
   appPort: document.querySelector("#application-port"),
   outputTestTones: document.querySelector("#output-test-tones"),
   botProfileList: document.querySelector("#bot-profile-list"),
@@ -232,6 +238,7 @@ let settingsSnapshot = null;
 let settingsLoading = false;
 let settingsSaving = false;
 let settingsDirty = false;
+const settingsDirtySections = new Set();
 let receiverOwnerSignature = "";
 let routeOverviewSignature = "";
 const expandedRouteVcs = new Set();
@@ -402,10 +409,12 @@ function showView(view) {
   if (setup) { void loadDesktopSettings(); void participantDataView.refresh(); }
 }
 
-function markSettingsDirty() {
-  settingsDirty = true;
+function markSettingsDirty(section = 'bots') {
+  if (typeof section !== 'string') section = 'bots';
+  settingsDirtySections.add(section); settingsDirty = true;
   elements.setupStatus.textContent = "未保存";
-  for (const button of [elements.saveBotProfiles, elements.saveApplicationSettings]) button.classList.add("attention");
+  const button = section === 'bots' ? elements.saveBotProfiles : section === 'app' ? elements.saveApplicationSettings : elements.saveLanAccess;
+  button.classList.add("attention");
 }
 
 function nextBotProfileId(prefix = "BOT") {
@@ -717,14 +726,16 @@ function refreshBotProfileLocationOptions(card) {
   setting("voiceChoice").value = voiceId;
 }
 
-function renderDesktopSettings(settings) {
+function renderDesktopSettings(settings, savedSection) {
   settingsSnapshot = settings;
+  if (savedSection) settingsDirtySections.delete(savedSection);
   if (elements.tokenProtectionWarning) {
     elements.tokenProtectionWarning.textContent = settings.tokenProtectionWarning || "";
     elements.tokenProtectionWarning.hidden = !settings.tokenProtectionWarning;
   }
-  elements.appPort.value = String(settings.operator?.port ?? 4173);
-  elements.lanAccessEnabled.checked = settings.operator?.lanAccess === true;
+  if (!settingsDirtySections.has('app')) elements.appPort.value = String(settings.operator?.port ?? 4173);
+  if (!settingsDirtySections.has('access')) elements.lanAccessEnabled.checked = settings.operator?.lanAccess === true;
+  if (!settingsDirtySections.has('bots')) {
   elements.sharedGuildId.value = settings.bots[0]?.guildId ?? "";
   elements.sharedGuildId.dataset.previous = elements.sharedGuildId.value;
   elements.botProfileList.replaceChildren(...settings.bots.map((bot) => createBotProfileCard(bot, true)));
@@ -734,9 +745,11 @@ function renderDesktopSettings(settings) {
     empty.textContent = "Botなし";
     elements.botProfileList.append(empty);
   }
-  settingsDirty = false;
-  for (const button of [elements.saveBotProfiles, elements.saveApplicationSettings]) button.classList.remove("attention");
-  elements.setupStatus.textContent = "保存済み";
+  }
+  settingsDirty = settingsDirtySections.size > 0;
+  for (const [section, button] of [['bots', elements.saveBotProfiles], ['app', elements.saveApplicationSettings], ['access', elements.saveLanAccess]]) button.classList.toggle('attention', settingsDirtySections.has(section));
+  elements.setupStatus.textContent = settingsDirtySections.has('bots') ? '未保存' : '保存済み';
+  if (typeof setupTabs !== 'undefined') setupTabs.updateAccess(Boolean(desktopAccess.lanEnabled || settings.operator?.lanAccess), Boolean(desktopAccess.lanEnabled));
   updateBotProfileCount();
   routeOverviewSignature = "";
   receiverOwnerSignature = "";
@@ -1399,37 +1412,38 @@ function applyRouteOutput(busIds, output, mode, team = false) {
   for (const bus of buses) sendCommand({ type: "SET_BUS_OUTPUT", busId: bus.id, output, mode, ...(team ? { allowCollision: true } : {}), confirmed: true });
 }
 
-async function saveBotProfiles(event) {
+async function saveBotProfiles(event, section = 'bots') {
   event.preventDefault();
   if (!localSettingsAvailable || settingsSaving) return;
   if (!settingsSnapshot || snapshot?.state === "ON_AIR" || snapshot?.state === "FAULT") {
     showNotice("ON AIR / FAULT中はBot設定を変更できません", true);
     return;
   }
-  if (!elements.setupForm.reportValidity()) return;
+  const form = section === 'bots' ? elements.setupForm : (section === 'app' ? elements.applicationSettingsForm : elements.lanAccessForm);
+  if (!form.reportValidity()) return;
   const cards = [...elements.botProfileList.querySelectorAll(".bot-profile-card")];
   const bots = cards.map(botSettingsFromCard);
   const tokenChanged = bots.some((bot) => Boolean(bot.token));
-  const prompt = tokenChanged
+  const prompt = section !== 'bots' ? 'アプリ設定をこのPCへ保存しますか？変更は次回起動から反映されます。' : tokenChanged
     ? "Bot設定と新しいTokenをこのPCへ保存しますか？\nTokenは保存後に再表示されません。接続は各Botの「接続確認」で開始します。"
     : "現在のBot設定を保存しますか？\n接続中Botの状態は変更しません。";
-  const lanWarning = elements.lanAccessEnabled.checked && !settingsSnapshot.operator?.lanAccess ? "\n\nLAN公開を有効にします。同じLANの誰でも認証なしで操作できます。共有LANでは使用しないでください。別のPCからセレクターなどを操作するだけなら、認証つきの『別のPCからの操作』を使ってください。" : "";
+  const lanWarning = section === 'access' && elements.lanAccessEnabled.checked && !settingsSnapshot.operator?.lanAccess ? "\n\nLAN公開を有効にします。同じLANの誰でも認証なしで操作できます。共有LANでは使用しないでください。別のPCからセレクターなどを操作するだけなら、認証つきの『別のPCからの操作』を使ってください。" : "";
   if (!confirm(prompt + lanWarning)) return;
 
   settingsSaving = true;
-  for (const button of [elements.saveBotProfiles, elements.saveApplicationSettings]) button.disabled = true;
+  for (const button of [elements.saveBotProfiles, elements.saveApplicationSettings, elements.saveLanAccess]) button.disabled = true;
   elements.setupStatus.textContent = "保存中です";
   try {
     const response = await fetch("/api/settings", {
       method: "POST",
       headers: desktopJsonHeaders,
-      body: JSON.stringify({ bots, operator: { port: Number(elements.appPort.value), lanAccess: elements.lanAccessEnabled.checked } }),
+      body: JSON.stringify(settingsSavePayload(settingsSnapshot, section, { bots, port: Number(elements.appPort.value), lanAccess: elements.lanAccessEnabled.checked })),
     });
     const payload = await response.json();
     if (!response.ok || !payload.ok) throw new Error(payload.error ?? "設定を保存できませんでした");
-    renderDesktopSettings(payload.settings);
+    renderDesktopSettings(payload.settings, section);
     elements.setupStatus.textContent = "保存済み";
-    showNotice("設定を保存しました。LAN公開・Port変更は再起動後に反映されます");
+    showNotice(section === 'bots' ? 'Bot設定を保存しました' : '設定を保存しました。LAN公開・Port変更は再起動後に反映されます');
 
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -1438,7 +1452,7 @@ async function saveBotProfiles(event) {
   } finally {
     settingsSaving = false;
     const locked = snapshot?.state === "ON_AIR" || snapshot?.state === "FAULT";
-    for (const button of [elements.saveBotProfiles, elements.saveApplicationSettings]) button.disabled = locked || settingsLoading || !settingsDirty;
+    for (const [section, button] of [['bots', elements.saveBotProfiles], ['app', elements.saveApplicationSettings], ['access', elements.saveLanAccess]]) button.disabled = locked || settingsLoading || !settingsDirtySections.has(section);
   }
 }
 
@@ -1521,7 +1535,7 @@ function renderSetupRuntime(currentSnapshot) {
     remove.disabled = locked || runtimeConnected;
     remove.title = runtimeConnected ? "先にこのBotを切断してください" : "";
   }
-  for (const button of [elements.saveBotProfiles, elements.saveApplicationSettings]) button.disabled = locked || settingsLoading || settingsSaving || !settingsDirty;
+  for (const [section, button] of [['bots', elements.saveBotProfiles], ['app', elements.saveApplicationSettings], ['access', elements.saveLanAccess]]) button.disabled = locked || settingsLoading || settingsSaving || !settingsDirtySections.has(section);
   for (const field of [elements.lanAccessEnabled, elements.sharedGuildId, elements.importBotProfiles]) field.disabled = locked || !localSettingsAvailable || settingsLoading;
   elements.exportBotProfiles.disabled = !localSettingsAvailable || settingsLoading || !settingsSnapshot;
   updateBotProfileCount();
@@ -2919,6 +2933,7 @@ function renderSummary(currentSnapshot, bot) {
 function renderDesktopAccess() {
   const badge = document.querySelector("#lan-access-badge"), status = document.querySelector("#lan-access-status");
   badge.hidden = !desktopAccess.lanEnabled;
+  if (typeof setupTabs !== 'undefined') setupTabs.updateAccess(Boolean(desktopAccess.lanEnabled || settingsSnapshot?.operator?.lanAccess), Boolean(desktopAccess.lanEnabled));
   document.body.classList.toggle("lan-published", Boolean(desktopAccess.lanEnabled));
   status.textContent = desktopAccess.lanEnabled ? (desktopAccess.urls ?? []).map(url => `LAN公開中: ${url}`).join("\n") || "LAN公開中（IPv4アドレス未検出）" : "このPCのみ（127.0.0.1）";
   for (const note of document.querySelectorAll("[data-local-access-note]")) note.hidden = localSettingsAvailable;
@@ -2987,6 +3002,7 @@ elements.emergencyState.addEventListener("click", () => {
       sendCommand({ type: "SET_STATE", state: "SETUP", confirmed: true });
     }
     showView("setup");
+    setupTabs.select('audio');
     showNotice("Audio I/Oで出力を明示的に再選択してから解除してください", true);
     return;
   }
@@ -3044,6 +3060,7 @@ elements.statusOpenRecovery.addEventListener("click", () => {
   if (!guidance.view) return;
   showView(guidance.view);
   const target = document.querySelector(guidance.target);
+  setupTabs.reveal(target);
   const details = target?.closest("details");
   if (details) details.open = true;
   target?.scrollIntoView({ block: "center" });
@@ -3105,7 +3122,7 @@ elements.showStatus.addEventListener("click", () => {
 elements.showSession.addEventListener("click", () => showView("session"));
 elements.showSetup.addEventListener("click", () => showView("setup"));
 elements.setupOpenRoute.addEventListener("click", () => { showView("route"); elements.vcRouteList.focus({ preventScroll: true }); });
-elements.routeOpenDevices.addEventListener("click", () => { showView("setup"); elements.ioOutputDevice.focus({ preventScroll: true }); });
+elements.routeOpenDevices.addEventListener("click", () => { showView("setup"); setupTabs.select('audio'); elements.ioOutputDevice.focus({ preventScroll: true }); });
 elements.sceneSelect.addEventListener("change", () => {
   selectedSceneId = elements.sceneSelect.value || null;
   scenePreview = null;
@@ -3186,8 +3203,10 @@ elements.stopRecording.addEventListener("click", () => {
   sendCommand({ type: "STOP_RECORDING", confirmed: true });
 });
 elements.setupForm.addEventListener("submit", saveBotProfiles);
-elements.appPort.addEventListener("change", markSettingsDirty);
-elements.lanAccessEnabled.addEventListener("change", markSettingsDirty);
+document.querySelector('#application-settings-form').addEventListener('submit', event => saveBotProfiles(event, 'app'));
+document.querySelector('#lan-access-form').addEventListener('submit', event => saveBotProfiles(event, 'access'));
+elements.appPort.addEventListener("change", () => markSettingsDirty('app'));
+elements.lanAccessEnabled.addEventListener("change", () => markSettingsDirty('access'));
 elements.sharedGuildId.addEventListener("change", changeSharedGuild);
 elements.exportBotProfiles.addEventListener("click", exportBotProfiles);
 elements.importBotProfiles.addEventListener("change", importBotProfiles);

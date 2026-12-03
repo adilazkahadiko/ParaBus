@@ -35,12 +35,13 @@ function ui(names: string[], overrides: any = {}) {
   const commands: any[] = [], notices: string[] = [];
   const elements: Record<string, Element> = new Proxy({} as Record<string, Element>, { get: (target, key: string) => target[key] ??= new Element() });
   const context: any = { elements, snapshot: { state: "SETUP", channels: [], buses: [], discord: { bots: [], txStems: [], availableVoiceChannels: [] } }, settingsSnapshot: { bots: [], tablet: { enabled: false, port: 4174 }, limits: { total: 24 } },
-    settingsDirty: false, settingsLoading: false, settingsSaving: false, localSettingsAvailable: true, rustWasapiBusy: false, windowsEndpointInventory: [], setupTestedOutputs: new Set(), botRecoveries: new Map(), document: { createElement: () => new Element(), activeElement: null },
+    settingsDirtySections: new Set(), settingsDirty: false, settingsLoading: false, settingsSaving: false, localSettingsAvailable: true, rustWasapiBusy: false, windowsEndpointInventory: [], setupTestedOutputs: new Set(), botRecoveries: new Map(), document: { createElement: () => new Element(), activeElement: null },
     Option: class extends Element { constructor(text: string, value: string) { super(); this.textContent = text; this.value = value; } }, Event,
     sendCommand: (command: any) => { commands.push(JSON.parse(JSON.stringify(command))); return true; },
     showNotice: (message: string) => notices.push(message), confirm: () => true, desktopJsonHeaders: { "x-dbr-session-nonce": "test" },
     ...overrides,
   };
+  runInNewContext(readFileSync(new URL('../services/router-core-sim/public/setup-settings.js', import.meta.url), 'utf8').replace('export function', 'function'), context);
   const curve = script.match(/const FADER_CURVE = \[[^;]+;/);
   if (curve) runInNewContext(curve[0], context);
   for (const name of names) {
@@ -200,7 +201,7 @@ test("desktop settings save main settings without editing deferred Tablet prefer
   await context.saveBotProfiles({ preventDefault() {} });
   assert.equal(request.path, "/api/settings"); assert.equal(request.method, "POST");
   assert.equal(request.headers["x-dbr-session-nonce"], "test");
-  assert.deepEqual(JSON.parse(request.body), { bots: [], operator: { port: 4173, lanAccess: false } });
+  assert.deepEqual(JSON.parse(request.body), { bots: [] });
   assert.doesNotMatch(request.body, /tablet/);
   request = null;
   for (const state of ["ON_AIR", "FAULT"]) {
@@ -210,43 +211,35 @@ test("desktop settings save main settings without editing deferred Tablet prefer
   }
 });
 
-test("application and Bot save buttons share attention, locking, loading and save completion", async () => {
-  let request: any, requestCount = 0, finish: (response: any) => void = () => {};
+test("Bot, application and LAN-publication saves preserve other editors' unsaved drafts", async () => {
+  let request: any, finish: (response: any) => void = () => {};
   const { context, elements } = ui(["markSettingsDirty", "renderDesktopSettings", "renderSetupRuntime", "saveBotProfiles"], {
     updateBotProfileCount() {}, updateBotProfileTxFields() {}, refreshBotProfileLocationOptions() {}, renderRouteOverview() {}, renderReceiverOwners() {}, botSettingsFromCard() {},
-    fetch: (path: string, options: any) => { requestCount++; request = { path, ...options }; return new Promise(resolve => { finish = resolve; }); },
+    fetch: (path: string, options: any) => { request = { path, ...options }; return new Promise(resolve => { finish = resolve; }); },
   });
-  const buttons = [elements.saveBotProfiles, elements.saveApplicationSettings];
-  elements.botProfileList.querySelectorAll = () => [];
-  for (const button of buttons) {
-    const classes = new Set<string>();
-    button.classList = { add: (name: string) => { classes.add(name); }, remove: (name: string) => { classes.delete(name); },
-      toggle() {}, contains: (name: string) => classes.has(name) };
+  for (const button of [elements.saveBotProfiles, elements.saveApplicationSettings, elements.saveLanAccess]) {
+    const classes = new Set<string>(); button.classList = { add: c => { classes.add(c); }, remove: c => { classes.delete(c); }, toggle: (c, on) => { if (on) classes.add(c); else classes.delete(c); return Boolean(on); }, contains: c => classes.has(c) };
   }
-  const check = (disabled: boolean, attention: boolean) => {
-    for (const button of buttons) { assert.equal(button.disabled, disabled); assert.equal(button.classList.contains("attention"), attention); }
-  };
-  const settings = { operator: { port: 4173, lanAccess: false }, bots: [] };
-  context.renderDesktopSettings(settings); check(true, false);
-  elements.appPort.value = "4180"; context.markSettingsDirty(); context.renderSetupRuntime(context.snapshot); check(false, true);
-  for (const state of ["ON_AIR", "FAULT"]) { context.snapshot.state = state; context.renderSetupRuntime(context.snapshot); check(true, true); }
-  context.snapshot.state = "SETUP"; context.settingsLoading = true; context.renderSetupRuntime(context.snapshot); check(true, true);
-  context.settingsLoading = false; context.renderSetupRuntime(context.snapshot); check(false, true);
-  const binding = script.match(/elements\.setupForm\.addEventListener\("submit", saveBotProfiles\);/);
-  assert.ok(binding); runInNewContext(binding[0], context);
-  let prevented = false;
-  elements.setupForm.dispatchEvent({ type: "submit", submitter: elements.saveApplicationSettings, preventDefault() { prevented = true; } });
-  assert.equal(prevented, true); check(true, true);
-  context.renderSetupRuntime(context.snapshot); check(true, true);
-  await context.saveBotProfiles({ preventDefault() {} }); assert.equal(requestCount, 1);
-  assert.equal(request.path, "/api/settings"); assert.equal(request.method, "POST");
-  assert.deepEqual(JSON.parse(request.body), { bots: [], operator: { port: 4180, lanAccess: false } });
-  finish({ ok: true, json: async () => ({ ok: true, settings: { ...settings, operator: { port: 4180, lanAccess: false } } }) });
-  await new Promise(resolve => setImmediate(resolve));
-  check(true, false); context.renderSetupRuntime(context.snapshot); check(true, false);
-  context.markSettingsDirty(); context.renderSetupRuntime(context.snapshot); check(false, true);
-  const saving = context.saveBotProfiles({ preventDefault() {} }); check(true, true);
-  finish({ ok: false, json: async () => ({ error: "Synthetic save failure" }) }); await saving; check(false, true);
+  const saved = { operator: { port: 4173, lanAccess: false }, bots: [] };
+  context.renderDesktopSettings(saved);
+  elements.botProfileList.replaceChildren(); // no .bot-profile-card in the empty state
+  elements.appPort.value = '4180'; context.markSettingsDirty('app'); context.markSettingsDirty('bots');
+  elements.lanAccessEnabled.checked = true; context.markSettingsDirty('access');
+  const botSave = context.saveBotProfiles({ preventDefault() {} });
+  assert.deepEqual(JSON.parse(request.body), { bots: [] });
+  finish({ ok: true, json: async () => ({ ok: true, settings: saved }) }); await botSave;
+  elements.botProfileList.replaceChildren();
+  assert.equal(elements.appPort.value, '4180'); assert.equal(elements.lanAccessEnabled.checked, true);
+  assert.equal(elements.saveBotProfiles.classList.contains('attention'), false); assert.equal(elements.saveApplicationSettings.classList.contains('attention'), true);
+  context.markSettingsDirty('bots');
+  const appSave = context.saveBotProfiles({ preventDefault() {} }, 'app');
+  assert.deepEqual(JSON.parse(request.body), { bots: [], operator: { port: 4180 } });
+  finish({ ok: true, json: async () => ({ ok: true, settings: { ...saved, operator: { port: 4180, lanAccess: false } } }) }); await appSave;
+  assert.equal(context.settingsDirtySections.has('bots'), true); assert.equal(elements.lanAccessEnabled.checked, true);
+  const accessSave = context.saveBotProfiles({ preventDefault() {} }, 'access');
+  assert.deepEqual(JSON.parse(request.body), { bots: [], operator: { lanAccess: true } });
+  finish({ ok: false, json: async () => ({ error: 'Synthetic save failure' }) }); await accessSave;
+  assert.equal(context.settingsDirtySections.has('access'), true);
 });
 
 test("desktop application settings are locked during ON_AIR and FAULT", () => {
@@ -364,9 +357,9 @@ test("LAN enable requires confirmation before settings save and remains opt-in",
   let requests = 0;
   const { context, elements } = ui(["saveBotProfiles"], { confirm: () => false, fetch: async () => { requests++; return { ok: true, json: async () => ({ settings: {} }) }; }, renderDesktopSettings() {}, loadTabletAdmin() {}, botSettingsFromCard() {} });
   elements.lanAccessEnabled.checked = true; elements.appPort.value = "4173"; elements.tabletPort.value = "4174";
-  await context.saveBotProfiles({ preventDefault() {} }); assert.equal(requests, 0);
+  await context.saveBotProfiles({ preventDefault() {} }, 'access'); assert.equal(requests, 0);
   context.confirm = () => true;
-  await context.saveBotProfiles({ preventDefault() {} }); assert.equal(requests, 1);
+  await context.saveBotProfiles({ preventDefault() {} }, 'access'); assert.equal(requests, 1);
 });
 
 test("device choices are grouped by driver, while shared ASIO Cue uses spare Main channels only", () => {
