@@ -180,8 +180,9 @@ test("session approval survives rejoin and VC move while identity and Trusted re
   const second = runtime(root);
   const ordinaryNextSession = joinParticipant(second, userA, "Same Name", vcA);
   const trustedNextSession = joinParticipant(second, userB, "Same Name", vcA);
-  assert.equal(ordinaryNextSession.approvalGateOpen, false);
-  assert.equal(second.sessions.sessions.get(userA)?.sessionApproval, "PENDING");
+  assert.equal(ordinaryNextSession.approvalGateOpen, true, "ALLOW is remembered across restart independently of Trusted");
+  assert.equal(second.sessions.sessions.get(userA)?.sessionApproval, "APPROVED");
+  assert.equal(second.profiles.profiles.get(userA)?.trusted, false);
   assert.equal(trustedNextSession.approvalGateOpen, true);
   assert.equal(second.sessions.sessions.get(userB)?.sessionApproval, "APPROVED");
   assert.ok(second.control.alerts.some((entry) => entry.message === "approved: Same Name (trusted auto-approve)"));
@@ -189,6 +190,31 @@ test("session approval survives rejoin and VC move while identity and Trusted re
   assert.equal(trustedNextSession.approvalGateOpen, true, "removing Trusted does not silently revoke current approval");
   assert.ok(second.control.alerts.some((entry) => entry.message === "trusted disabled: Same Name"));
   await second.profiles.flush();
+});
+
+test("remembered approval reset clears memory and Trusted, preserves live gates, and affects rejoin/restart/deletion", async t => {
+  const root = temporaryRoot(t), first = runtime(root);
+  const a = joinParticipant(first, userA), b = joinParticipant(first, userB);
+  setApproval(first, a, true); setApproval(first, b, true);
+  first.control.execute({ type: "SET_USER_TRUSTED", channelId: b.id, trusted: true, confirmed: true });
+  assert.equal(first.profiles.profiles.get(userA)?.rememberedApproval, true);
+  assert.equal(first.control.execute({ type: "RESET_REMEMBERED_APPROVALS" }).confirmationRequired, true);
+  first.control.state = "READY";
+  assert.equal(first.control.execute({ type: "RESET_REMEMBERED_APPROVALS", confirmed: true }).ok, false);
+  first.control.state = "SETUP";
+  assert.equal(first.control.execute({ type: "RESET_REMEMBERED_APPROVALS", confirmed: true }).ok, true);
+  assert.equal(a.approvalGateOpen, true); assert.equal(b.approvalGateOpen, true);
+  assert.ok(first.profiles.snapshot().every(p => !p.trusted && !p.rememberedApproval));
+  first.sessions.leave(a); first.engine.removeChannel(a.id);
+  const rejoined = joinParticipant(first, userA); assert.equal(rejoined.approvalGateOpen, false);
+  await first.profiles.flush();
+  const second = runtime(root); assert.equal(joinParticipant(second, userB).approvalGateOpen, false);
+  setApproval(first, rejoined, true); await first.profiles.flush();
+  const third = runtime(root), approved = joinParticipant(third, userA); assert.equal(approved.approvalGateOpen, true);
+  third.sessions.leave(approved); third.engine.removeChannel(approved.id);
+  await third.profiles.deleteConfirmed(userA); third.sessions.forgetOffline(userA);
+  assert.equal(joinParticipant(third, userA).approvalGateOpen, false, "deleting the participant removes approval memory too");
+  await second.profiles.flush(); await third.profiles.flush();
 });
 
 test("Emergency Mute and FAULT remain authoritative after participant approval", async (t) => {

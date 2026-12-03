@@ -175,6 +175,15 @@ export class DiscordIngestServer {
   #decoderState: "READY" | "UNAVAILABLE";
   #availableVoiceChannels = new Map<string, { guildId: string; id: string; name: string }>();
   #txStems = new Map<string, TxStemRuntime>();
+  readonly #savedTxMasters = new Map<string, number>();
+  restoreTxMasterLevels(levels: Record<string, number>): void {
+    for (const [id, db] of Object.entries(levels)) {
+      this.#savedTxMasters.set(id, db);
+      const stem = this.#txStems.get(id);
+      if (stem) { stem.masterDb = db; stem.gain = db <= -90 ? 0 : 10 ** (db / 20); }
+    }
+  }
+  txMasterLevels(): Record<string, number> { return Object.fromEntries(this.#savedTxMasters); }
   #armed = new Set<string>();
   #live = new Set<string>();
   #txTargetsRevision = 1;
@@ -733,6 +742,7 @@ export class DiscordIngestServer {
     if (!Number.isFinite(db) || db < -90 || db > 12) throw new RangeError("TX level must be -90..12 dB");
     const stem = this.txStem(this.requireTxBot(profileId));
     stem.masterDb = db;
+    this.#savedTxMasters.set(profileId, db);
     stem.gain = db <= -90 ? 0 : 10 ** (db / 20);
   }
 
@@ -1015,8 +1025,8 @@ export class DiscordIngestServer {
           : bot.txSubtype === "IFB" ? 60 : 63;
     const maximum = Math.max(0, this.engine.outputChannelCount - (bot.txAudioMode === "STEREO" ? 2 : 1));
     stem = {
-      masterDb: 0,
-      gain: 1,
+      masterDb: this.#savedTxMasters.get(bot.profileId) ?? 0,
+      gain: (this.#savedTxMasters.get(bot.profileId) ?? 0) <= -90 ? 0 : 10 ** ((this.#savedTxMasters.get(bot.profileId) ?? 0) / 20),
       sourceOutput: Math.min(preferred, maximum),
       sequence: 0,
       framesSent: 0,

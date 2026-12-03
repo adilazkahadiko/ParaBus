@@ -17,6 +17,11 @@ mountExternalControl(localSettingsAvailable, fetch, lanControl);
 const setupTabs = createSetupTabs(document.querySelector('#setup-view'));
 mountSupportBundle(document.querySelector("#support-bundle"), fetch, localSettingsAvailable);
 const participantDataView = mountParticipantData(document.querySelector("#participant-data"), fetch, localSettingsAvailable);
+const resetRememberedApprovals = document.querySelector('#reset-remembered-approvals');
+resetRememberedApprovals.addEventListener('click', () => {
+  if (!localSettingsAvailable || snapshot?.state !== 'SETUP') return;
+  if (confirm('承認の記憶とTrustedをすべてリセットしますか？今接続中の人の承認は維持します。次の参加・再起動から全員PENDINGになります。')) sendCommand({ type: 'RESET_REMEMBERED_APPROVALS', confirmed: true });
+});
 
 const renderTxMix = createTxMixControls(document.querySelector("#tx-mix-panel"), sendCommand, {
   bindFader, syncFader, operate: operateTxAssignment,
@@ -2943,6 +2948,7 @@ function renderDesktopAccess() {
 }
 
 function render(currentSnapshot) {
+  resetRememberedApprovals.disabled = !localSettingsAvailable || currentSnapshot.state !== 'SETUP' || socket?.readyState !== WebSocket.OPEN;
   snapshot = currentSnapshot;
   pickPrimaryBot(currentSnapshot);
   renderMixBotFilter(currentSnapshot);

@@ -26,6 +26,8 @@ user-profiles.json
 receiver-owners.json
 scenes.json
 output-selectors.json
+mixer-state.json
+mixer-state.json.*
 output-selectors.json.invalid-*
 output-selectors.json.*.tmp
 external-control.json

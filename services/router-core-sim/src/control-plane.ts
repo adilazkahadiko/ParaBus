@@ -71,6 +71,7 @@ function validateCommand(command: unknown): command is ControlCommand {
     case "RESET_USER_STRIP_ORDER": return true;
     case "SET_PARTICIPANT_APPROVAL": return id("channelId") && /^\d{17,20}$/.test(String(command.discordUserId)) && isBoolean(command.approved) && safetyVersion(command.expectedSessionGeneration, 1) && safetyVersion(command.expectedApprovalRevision, 1);
     case "SET_USER_TRUSTED": return id("channelId") && isBoolean(command.trusted) && confirmed();
+    case "RESET_REMEMBERED_APPROVALS": return confirmed();
     case "SET_RECEIVER_OWNER": return /^\d{17,20}$/.test(String(command.guildId)) && /^\d{17,20}$/.test(String(command.voiceChannelId)) && /^[A-Za-z0-9_-]{1,32}$/.test(String(command.profileId)) && (command.expectedCurrentOwner === null || /^[A-Za-z0-9_-]{1,32}$/.test(String(command.expectedCurrentOwner))) && safetyVersion(command.expectedReceiverGeneration) && confirmed();
     case "SET_VC_SEND": return id("channelId") && id("busId") && optional(command, "db", (v) => finite(v, -90, 12)) && optional(command, "mute", isBoolean) && (command.db !== undefined || command.mute !== undefined);
     case "SET_BUS_MASTER": return id("busId") && finite(command.db, -90, 12);
@@ -173,7 +174,7 @@ export class ControlPlane {
         return;
       }
       this.log("INFO", `user joined: ${channel.label}`);
-      if (event.automaticApproval) this.log("INFO", `approved: ${channel.label} (trusted auto-approve)`);
+      if (event.automaticApproval) this.log("INFO", `approved: ${channel.label} (${profile.trusted ? "trusted" : "remembered"} auto-approve)`);
       else this.log("WARNING", `pending created: ${channel.label}`);
     });
     this.userSessions?.onLeave((channel) => {
@@ -316,6 +317,13 @@ export class ControlPlane {
           if (changed) this.log(command.trusted ? "WARNING" : "INFO", `trusted ${command.trusted ? "enabled" : "disabled"}: ${channel.label}`);
           break;
         }
+        case "RESET_REMEMBERED_APPROVALS":
+          if (this.state !== "SETUP") return this.denied("承認の記憶リセットはSETUP中だけ可能です");
+          if (!command.confirmed) return this.denied("承認の記憶リセットには確認が必要です", true);
+          if (!this.userSessions) return this.denied("Participant profile store is unavailable");
+          this.userSessions.resetRememberedApprovals();
+          this.log("WARNING", "Remembered approvals and trusted flags reset; live approvals retained");
+          break;
         case "SET_RECEIVER_OWNER": {
           if (!command.confirmed) {
             if (this.state === "ON_AIR") this.log("WARNING", `ON AIR receiver switch rejected: ${command.profileId}; confirmation required`);
