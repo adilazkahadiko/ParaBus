@@ -36,6 +36,8 @@ test("participant controls only operate VC MIX send and expose no unused POST co
   const mix = faders.find((fader) => fader.key().startsWith("send:"));
   assert.deepEqual(JSON.parse(JSON.stringify(mix.command(-6))), { type: "SET_VC_SEND", channelId: "guest", busId: "vc", db: -6 });
   assert.equal(faders.length, 1, "only the VC MIX send fader is bound");
+  fields['.participant-hpf'].listeners.click(); assert.deepEqual(commands.pop(), { type: 'SET_CHANNEL_HPF', channelId: 'guest', enabled: true });
+  fields['.participant-comp-preset'].value = 'STRONG'; fields['.participant-comp-preset'].listeners.change(); assert.deepEqual(commands.pop(), { type: 'SET_CHANNEL_COMPRESSOR_PRESET', channelId: 'guest', preset: 'STRONG' });
   const strip = html.slice(html.indexOf('<template id="participant-template"'));
   assert.match(strip, /class="bus-send-fader"/);
   assert.doesNotMatch(strip, /post-controls|channel-fader|strip-on-toggle|output-meter-fill/);
@@ -246,7 +248,7 @@ test("desktop operator surface separates MIX, ROUTE, STATUS, SESSION and Bot / I
   assert.match(script, /renderParticipants\(currentSnapshot, bot, showAll\);\s*renderMasters\(currentSnapshot\);/);
   assert.match(script, /type: "SET_BUS_MASTER", busId: node\.dataset\.busId, db/);
   assert.match(script, /type: "SET_BUS_MUTE", busId: liveBus\.id, mute: !liveBus\.mute/);
-  assert.match(script, /updateMeter\(refs\.meter, null, bus\.inputMeter \?\? bus\.meter\)/);
+  assert.match(script, /updateMeter\(refs\.meter, null, bus\.meter\)/);
   assert.match(script, /refs\.label\.textContent = bot\?\.label \?\? bus\.label/);
   assert.match(script, /refs\.scope\.textContent = bot \? bus\.label : "VC BUS"/);
   assert.doesNotMatch(html, />\s*(DIRECT|TABLET|TRAY)\s*</i);

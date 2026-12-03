@@ -1,4 +1,5 @@
 export const SAMPLE_RATE = 48_000;
+import type { CompressorPreset } from "./dsp-presets.ts";
 export const DEFAULT_BLOCK_SIZE = 480;
 export const MAX_DISCORD_RX_CHANNELS = 112;
 export const MAX_LOCAL_INPUT_CHANNELS = 8;
@@ -85,6 +86,10 @@ export interface ChannelSnapshot {
   kind: SourceKind;
   trimDb: number;
   faderDb: number;
+  hpfEnabled?: boolean;
+  hpfCutoffHz?: number;
+  compressorPreset?: CompressorPreset | "CUSTOM";
+  compressorGainReductionDb?: number;
   mute: boolean;
   meter: MeterValue;
   inputMeter?: MeterValue;
@@ -128,6 +133,7 @@ export interface UserSessionSnapshot {
 }
 
 export interface BusSnapshot {
+  compressorPreset?: CompressorPreset | "CUSTOM";
   id: string;
   selector?: OutputSelectorSnapshot;
   label: string;
@@ -702,6 +708,9 @@ export type ControlCommand =
   | { type: "SET_STATE"; state: OnAirState; confirmed?: boolean }
   | { type: "SET_CHANNEL_FADER"; channelId: string; db: number }
   | { type: "SET_CHANNEL_MUTE"; channelId: string; mute: boolean }
+  | { type: "SET_CHANNEL_HPF"; channelId: string; enabled: boolean }
+  | { type: "SET_CHANNEL_COMPRESSOR_PRESET"; channelId: string; preset: CompressorPreset }
+  | { type: "SET_BUS_COMPRESSOR_PRESET"; busId: string; preset: CompressorPreset }
   | { type: "SET_USER_CHANNEL_COLOR"; channelId: string; color: string }
   | { type: "SET_USER_STRIP_ORDER"; discordUserIds: string[] }
   | { type: "RESET_USER_STRIP_ORDER" }

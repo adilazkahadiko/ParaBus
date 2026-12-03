@@ -471,7 +471,7 @@ input[type="range"] {
 .vc-master-strip.selected { border-color: var(--blue); background: #142b3a; }
 .vc-master-strip header[role="button"] { cursor: pointer; border-radius: 3px; }
 .vc-master-strip header[role="button"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.vc-master-strip { min-width: 0; padding: 7px 5px; display: grid; grid-template-rows: 42px 8px 112px 34px 30px; gap: 5px; border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: 3px; background: #0c1820; }
+.vc-master-strip { min-width: 0; padding: 7px 5px; display: grid; grid-template-rows: 42px 14px 8px 112px 34px 30px auto auto; gap: 5px; border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: 3px; background: #0c1820; }
 .vc-master-strip header { min-width: 0; display: grid; align-content: start; gap: 2px; }
 .vc-master-label, .vc-master-scope { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vc-master-label { font-size: 10px; }
@@ -781,6 +781,13 @@ input[type="range"] {
 .external-device-settings-body { display: grid; gap: 14px; }
 .external-device-header > span.external-device-scope-warning, .external-settings-locked { color: var(--amber); }
 .external-settings-locked { margin: 0; }
+.bus-dsp-controls, .participant-dsp { font-size: 11px; }
+.bus-dsp-controls { display: grid; gap: 5px; margin-top: 8px; }
+.bus-dsp-controls label, .participant-dsp label { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.bus-dsp-controls select, .participant-dsp select { min-width: 72px; max-width: 100%; background: #09131a; color: #f4f9fc; border: 1px solid #3a5668; padding: 4px; }
+.participant-dsp summary { cursor: pointer; font-size: 10px; margin: 6px 0; }
+.participant-dsp[open] { display: grid; gap: 5px; }
+.bus-limiter.off { color: #ff919a; border-color: #8c3440; }
 #external-control-setup .external-control-port label { display: grid; align-items: start; }
 #external-control-setup .external-control-port { display: grid; }
 #external-control-setup input:not([type="checkbox"]), #external-control-setup select, #external-control-setup textarea, #participant-data input[type="search"] {

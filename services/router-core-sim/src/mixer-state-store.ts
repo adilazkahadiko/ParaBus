@@ -101,7 +101,7 @@ export class MixerStateStore {
     } else if (this.#localDirect[source.id]) source.directOutput = { ...this.#localDirect[source.id] };
   }
   attach(control: ControlPlane): () => void {
-    const types = new Set(["SET_BUS_MASTER", "SET_BUS_MUTE", "SET_BUS_COMPRESSOR", "SET_LIMITER", "SET_BUS_OUTPUT", "CLEAR_BUS_OUTPUT", "SET_BUS_BINDING", "CREATE_VC_BUS", "REMOVE_VC_BUS", "SET_GROUP_BUS_SOURCES", "SET_TX_MASTER", "SET_DIRECT_OUTPUT", "CLEAR_DIRECT_OUTPUT", "RECALL_SCENE"]);
+    const types = new Set(["SET_BUS_MASTER", "SET_BUS_MUTE", "SET_BUS_COMPRESSOR", "SET_BUS_COMPRESSOR_PRESET", "SET_LIMITER", "SET_BUS_OUTPUT", "CLEAR_BUS_OUTPUT", "SET_BUS_BINDING", "CREATE_VC_BUS", "REMOVE_VC_BUS", "SET_GROUP_BUS_SOURCES", "SET_TX_MASTER", "SET_DIRECT_OUTPUT", "CLEAR_DIRECT_OUTPUT", "RECALL_SCENE"]);
     return control.onCommand(command => {
       if (!types.has(command.type)) return;
       if (command.type === "REMOVE_VC_BUS") { this.#buses.delete(command.busId); for (const [id, r] of this.#routes) if (r.sourceId === command.busId) this.#routes.delete(id); }

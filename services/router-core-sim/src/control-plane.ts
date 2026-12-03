@@ -13,6 +13,7 @@ import { MAX_DISCORD_RX_CHANNELS } from "../../../packages/shared-types/src/inde
 import { clamp } from "./dsp.ts";
 import { AudioEngine, VcBus } from "./audio-engine.ts";
 import { OutputSelector } from "./output-selector.ts";
+import { applyCompressorPreset, compressorPreset, isCompressorPreset } from "../../../packages/shared-types/src/dsp-presets.ts";
 import { randomUUID } from "node:crypto";
 import type { AudioOutputManager } from "./audio-output.ts";
 import type { AudioInputManager } from "./audio-input.ts";
@@ -66,6 +67,9 @@ function validateCommand(command: unknown): command is ControlCommand {
     case "SET_STATE": return STATES.has(command.state as string) && confirmed();
     case "SET_CHANNEL_FADER": return id("channelId") && finite(command.db, -90, 12);
     case "SET_CHANNEL_MUTE": return id("channelId") && isBoolean(command.mute);
+    case "SET_CHANNEL_HPF": return id("channelId") && isBoolean(command.enabled);
+    case "SET_CHANNEL_COMPRESSOR_PRESET": return id("channelId") && isCompressorPreset(command.preset);
+    case "SET_BUS_COMPRESSOR_PRESET": return id("busId") && isCompressorPreset(command.preset);
     case "SET_USER_CHANNEL_COLOR": return id("channelId") && typeof command.color === "string" && /^#[0-9a-f]{6}$/i.test(command.color);
     case "SET_USER_STRIP_ORDER": return Array.isArray(command.discordUserIds) && command.discordUserIds.length <= MAX_DISCORD_RX_CHANNELS && new Set(command.discordUserIds).size === command.discordUserIds.length && command.discordUserIds.every((value) => typeof value === "string" && /^\d{17,20}$/.test(value));
     case "RESET_USER_STRIP_ORDER": return true;
@@ -288,6 +292,16 @@ export class ControlPlane {
           this.userSessions?.captureChannel(channel);
           break;
         }
+        case "SET_CHANNEL_HPF": {
+          const channel = this.requireChannel(command.channelId); channel.hpfEnabled = command.enabled;
+          this.userSessions?.captureChannel(channel); break;
+        }
+        case "SET_CHANNEL_COMPRESSOR_PRESET": {
+          const channel = this.requireChannel(command.channelId); applyCompressorPreset(channel, command.preset);
+          this.userSessions?.captureChannel(channel); break;
+        }
+        case "SET_BUS_COMPRESSOR_PRESET":
+          applyCompressorPreset(this.requireBus(command.busId), command.preset); break;
         case "SET_USER_CHANNEL_COLOR": {
           const channel = this.requireChannel(command.channelId);
           if (!channel.discordUserId) return this.denied("Channel has no persistent Discord User identity");
@@ -762,7 +776,7 @@ export class ControlPlane {
       monitorSourceId: this.engine.monitorSourceId, uptimeSeconds: (Date.now() - this.engine.startedAt) / 1000,
       callbackLoad: this.engine.callbackLoad, xruns: this.engine.xruns, topologyMutationFaults: this.engine.topologyMutationFaults,
       channels: [...this.engine.channels.values()].map(channel => ({ id: channel.id, faderDb: channel.faderDb, mute: channel.mute,
-        meter: channel.outputMeter.snapshot(channel.id, channel.stale, channel.loudnessValue), inputMeter: channel.inputMeter.snapshot(`${channel.id}:input`, channel.stale) })),
+        meter: channel.outputMeter.snapshot(channel.id, channel.stale, channel.loudnessValue), inputMeter: channel.inputMeter.snapshot(`${channel.id}:input`, channel.stale), compressorGainReductionDb: channel.compressorEnabled ? channel.compressor.gainReductionDb : 0 })),
       buses: [...this.engine.buses.values()].map(bus => ({ id: bus.id, masterDb: bus.masterDb, mute: bus.mute,
         meter: bus.meter.snapshot(bus.id, false, bus.loudnessValue), inputMeter: bus.inputMeter.snapshot(`${bus.id}:input`),
         limiterGainReductionDb: bus.limiter.gainReductionDb, compressorGainReductionDb: bus.compressor.gainReductionDb })),
@@ -821,6 +835,9 @@ export class ControlPlane {
         label: channel.label,
         kind: channel.kind,
         trimDb: channel.trimDb,
+        hpfEnabled: channel.hpfEnabled, hpfCutoffHz: channel.hpfCutoffHz,
+        compressorPreset: compressorPreset(channel.compressorEnabled, channel.compressor),
+        compressorGainReductionDb: channel.compressorEnabled ? channel.compressor.gainReductionDb : 0,
         faderDb: channel.faderDb,
         mute: channel.mute,
         meter: channel.outputMeter.snapshot(channel.id, channel.stale, channel.loudnessValue),
@@ -843,6 +860,7 @@ export class ControlPlane {
         meter: bus.meter.snapshot(bus.id, false, bus.loudnessValue),
         inputMeter: bus.inputMeter.snapshot(`${bus.id}:input`),
         compressorEnabled: bus.compressorEnabled,
+        compressorPreset: compressorPreset(bus.compressorEnabled, bus.compressor),
         compressorThresholdDb: bus.compressor.thresholdDb,
         compressorRatio: bus.compressor.ratio,
         compressorAttackMs: bus.compressor.attackMs,
