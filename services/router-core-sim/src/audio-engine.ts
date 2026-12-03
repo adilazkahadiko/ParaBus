@@ -10,6 +10,7 @@ import {
   type TapPoint,
 } from "../../../packages/shared-types/src/index.ts";
 import { OutputSelector } from "./output-selector.ts";
+import { COMPRESSOR_PRESETS } from "../../../packages/shared-types/src/dsp-presets.ts";
 import {
   Compressor,
   HighPassFilter,
@@ -412,8 +413,7 @@ export class VcBus {
     this.buffer = new Float32Array(blockSize);
     this.preMaster = new Float32Array(blockSize);
     this.loudness = new LoudnessMeter(sampleRate, blockSize, true);
-    this.compressor.thresholdDb = -12;
-    this.compressor.ratio = 2;
+    Object.assign(this.compressor, COMPRESSOR_PRESETS.WEAK);
   }
 
   beginBlock(): void {

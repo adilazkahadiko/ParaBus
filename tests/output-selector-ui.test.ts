@@ -113,3 +113,12 @@ test('selector master mute visibly toggles without rebuilding controls and remai
   assert.equal(mute.textContent, 'MASTER ON'); assert.ok(mute.classes.has('on'));
   assert.doesNotMatch(panel.children[0].textContent, /MUTE中/);
 });
+
+test('selector COMP preset, custom display and gain reductions update without rebuilding panels', () => {
+  const f = fixture(), bus: any = f.selectors[0], panel = f.panels.children[0], comp = panel.children[9].children[0];
+  bus.compressorPreset = 'STRONG'; bus.compressorGainReductionDb = 6.5; bus.limiterGainReductionDb = 2.5; f.render(f.snapshot);
+  assert.equal(comp.value, 'STRONG'); assert.match(panel.children[10].textContent, /COMP GR 6.5 dB/); assert.match(panel.children[8].textContent, /LIMITER GR 2.5 dB/);
+  comp.value = 'WEAK'; f.panels.emit('change', comp); assert.deepEqual(f.calls.pop(), { type: 'SET_BUS_COMPRESSOR_PRESET', busId: bus.id, preset: 'WEAK' });
+  bus.compressorPreset = 'CUSTOM'; f.render(f.snapshot); assert.equal(comp.value, 'CUSTOM'); assert.equal(f.panels.children[0], panel);
+  f.snapshot.state = 'ON_AIR'; f.render(f.snapshot); assert.equal(comp.disabled, false); assert.equal(panel.children[7].disabled, true);
+});

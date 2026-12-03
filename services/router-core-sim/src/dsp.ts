@@ -1,3 +1,4 @@
+import { COMPRESSOR_PRESETS } from "../../../packages/shared-types/src/dsp-presets.ts";
 const MIN_DB = -120;
 
 export function dbToGain(db: number): number {
@@ -346,11 +347,11 @@ export class HighPassFilter {
 }
 
 export class Compressor {
-  thresholdDb = -18;
-  ratio = 3;
-  attackMs = 8;
-  releaseMs = 100;
-  makeupDb = 0;
+  thresholdDb: number = COMPRESSOR_PRESETS.MEDIUM.thresholdDb;
+  ratio: number = COMPRESSOR_PRESETS.MEDIUM.ratio;
+  attackMs: number = COMPRESSOR_PRESETS.MEDIUM.attackMs;
+  releaseMs: number = COMPRESSOR_PRESETS.MEDIUM.releaseMs;
+  makeupDb: number = COMPRESSOR_PRESETS.MEDIUM.makeupDb;
   gainReductionDb = 0;
   #envelope = 0;
 

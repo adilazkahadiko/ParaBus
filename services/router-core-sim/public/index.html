@@ -122,6 +122,7 @@
             <div class="recorder-controls">
               <div class="recorder-selection-heading"><strong>録音する音声</strong><span id="recorder-selection-summary">対象を選択してください</span></div>
               <div id="recorder-targets" class="recorder-targets">
+                <p class="recorder-tap-note">VC Busの録音はMASTER前です（MASTER音量・MUTEより前）。Main Output録音は実際のOUTです。</p>
                 <details open>
                   <summary>Main Output <span id="recorder-outputs-count">0選択</span></summary>
                   <fieldset aria-label="Main Output録音対象">
@@ -519,7 +520,8 @@
     <template id="vc-master-template">
       <section class="vc-master-strip">
         <header><strong class="vc-master-label"></strong><small class="vc-master-scope"></small></header>
-        <div class="vc-master-meter" aria-label="VC MIX pre-master meter"><span></span></div>
+        <small class="vc-master-meter-label">OUT · MASTER後</small>
+        <div class="vc-master-meter" aria-label="VC Bus post-master output meter"><span></span></div>
         <input class="vc-master-fader" type="range" min="0" max="1000" step="1" value="780" aria-label="VC MIX Master fader" />
         <label class="level-number">
           <span class="visually-hidden">VC Master level</span>
@@ -527,9 +529,11 @@
           <span aria-hidden="true">dB</span>
         </label>
         <div class="vc-master-actions">
-          <button class="vc-master-cue cue-toggle" type="button" aria-pressed="false">CUE</button>
+          <button class="vc-master-cue cue-toggle" type="button" aria-pressed="false" title="CUE（PFL）はMASTER前">CUE</button>
           <button class="vc-master-mute channel-toggle" type="button" aria-pressed="true">MASTER ON</button>
         </div>
+        <div class="bus-dsp-controls"><label>COMP<select class="bus-comp-preset" aria-label="COMPプリセット"><option value="OFF">OFF</option><option value="WEAK">弱</option><option value="MEDIUM">中</option><option value="STRONG">強</option><option value="CUSTOM" disabled>カスタム</option></select></label><small class="bus-comp-gr">COMP GR 0.0 dB</small><button class="bus-limiter" type="button">LIMITER ON</button><small class="bus-limiter-gr">LIMITER GR 0.0 dB</small></div>
+        <small>CUE（PFL）はMASTER前</small>
       </section>
     </template>
 
@@ -596,6 +600,7 @@
           <button class="cue-toggle strip-cue-toggle" type="button" aria-pressed="false">CUE</button>
           <button class="bus-send-toggle channel-toggle" type="button" disabled aria-pressed="false">MIX OFF</button>
         </div>
+        <details class="participant-dsp"><summary class="participant-dsp-summary">HPF ON · COMP 中</summary><button class="participant-hpf" type="button">HPF ON（80Hz）</button><label>COMP<select class="participant-comp-preset" aria-label="参加者COMPプリセット"><option value="OFF">OFF</option><option value="WEAK">弱</option><option value="MEDIUM">中</option><option value="STRONG">強</option><option value="CUSTOM" disabled>カスタム</option></select></label><small class="participant-comp-gr">COMP GR 0.0 dB</small></details>
       </article>
     </template>
 

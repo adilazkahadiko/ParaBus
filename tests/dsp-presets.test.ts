@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { COMPRESSOR_PRESETS, compressorPreset } from "../packages/shared-types/src/dsp-presets.ts";
+import { AudioChannel, AudioEngine, VcBus } from "../services/router-core-sim/src/audio-engine.ts";
+import { ControlPlane } from "../services/router-core-sim/src/control-plane.ts";
+import { UserProfileStore } from "../services/router-core-sim/src/user-profile-store.ts";
+import { UserSessionRegistry } from "../services/router-core-sim/src/user-session-registry.ts";
+import { MixerStateStore } from "../services/router-core-sim/src/mixer-state-store.ts";
+import { OutputSelectorStore } from "../services/router-core-sim/src/output-selector-store.ts";
+import { defaultDspFingerprint } from "./helpers/default-dsp-audio.ts";
+test("presets contain reviewed values; defaults are bit-identical to pre-preset c07c0fe DSP", () => {
+  assert.deepEqual(COMPRESSOR_PRESETS, { WEAK: { thresholdDb: -12, ratio: 2, attackMs: 8, releaseMs: 100, makeupDb: 0 }, MEDIUM: { thresholdDb: -18, ratio: 3, attackMs: 8, releaseMs: 100, makeupDb: 0 }, STRONG: { thresholdDb: -24, ratio: 4, attackMs: 5, releaseMs: 80, makeupDb: 3 } });
+  const expected = { participant: "41ff090c010c2d4fa19f860153954fcefca9ce81273ae700c50f301948080ab2", vc: "2a3e921915abfe0391b468e0632f96176b5a0bea260eaf161c404237b13ad0ad", group: "2a3e921915abfe0391b468e0632f96176b5a0bea260eaf161c404237b13ad0ad", selector: "2a3e921915abfe0391b468e0632f96176b5a0bea260eaf161c404237b13ad0ad" };
+  for (const kind of ["participant", "vc", "group", "selector"] as const) assert.equal(defaultDspFingerprint(kind), expected[kind]);
+});
+test("Bus presets and custom API values stay compatible with scenes and protected persistence", async t => {
+  const root = mkdtempSync(join(tmpdir(), "parabus-presets-")); t.after(() => rmSync(root, { recursive: true, force: true }));
+  const engine = new AudioEngine(), control = new ControlPlane(engine), bus = new VcBus("vc", "VC", 480); engine.addBus(bus);
+  const mixer = new MixerStateStore(root); mixer.restore(engine); mixer.attach(control);
+  const selectors = new OutputSelectorStore(root); selectors.attach(control);
+  assert.equal(control.snapshot().buses[0].compressorPreset, "WEAK");
+  for (const preset of ["WEAK", "MEDIUM", "STRONG", "OFF"] as const) {
+    assert.equal(control.execute({ type: "SET_BUS_COMPRESSOR_PRESET", busId: bus.id, preset }).ok, true);
+    assert.equal(control.snapshot().buses[0].compressorPreset, preset);
+  }
+  control.execute({ type: "SET_BUS_COMPRESSOR", busId: bus.id, enabled: true, thresholdDb: -17 });
+  assert.equal(compressorPreset(bus.compressorEnabled, bus.compressor), "CUSTOM");
+  const scene = control.execute({ type: "SAVE_SCENE", name: "Old numeric schema" });
+  control.execute({ type: "SET_BUS_COMPRESSOR_PRESET", busId: bus.id, preset: "STRONG" });
+  control.execute({ type: "RECALL_SCENE", sceneId: (scene.data as any).id, confirmed: true });
+  assert.equal(bus.compressor.thresholdDb, -17); assert.equal(control.snapshot().buses[0].compressorPreset, "CUSTOM");
+  control.execute({ type: "SET_BUS_COMPRESSOR_PRESET", busId: bus.id, preset: "MEDIUM" });
+  control.execute({ type: "CREATE_OUTPUT_SELECTOR", name: "Director", output: 2, outputMode: "MONO", mode: "SWITCH", sourceBusIds: [bus.id] });
+  const selector = [...engine.buses.values()].find(b => b.selector)!;
+  assert.equal(control.snapshot().buses.find(b => b.id === selector.id)!.compressorPreset, "OFF");
+  control.execute({ type: "SET_BUS_COMPRESSOR_PRESET", busId: selector.id, preset: "STRONG" });
+  await mixer.close(); await selectors.flush();
+  const next = new AudioEngine(), nextBus = new VcBus("vc", "VC", 480); next.addBus(nextBus);
+  new OutputSelectorStore(root).restore(next); const restore = new MixerStateStore(root); restore.restore(next);
+  assert.equal(compressorPreset(nextBus.compressorEnabled, nextBus.compressor), "MEDIUM");
+  assert.equal(compressorPreset(next.buses.get(selector.id)!.compressorEnabled, next.buses.get(selector.id)!.compressor), "STRONG"); await restore.close();
+});
+test("participant HPF and COMP commands persist without changing the 80Hz cutoff; GR and post-master meter follow processing", async t => {
+  const root = mkdtempSync(join(tmpdir(), "parabus-channel-dsp-")); t.after(() => rmSync(root, { recursive: true, force: true }));
+  const profiles = new UserProfileStore(root), sessions = new UserSessionRegistry(profiles), engine = new AudioEngine(48000, 48, 2);
+  const control = new ControlPlane(engine, undefined, undefined, undefined, undefined, sessions);
+  const source = { fill(target: Float32Array) { target.fill(.8); return true; } };
+  const ch = new AudioChannel("channel", "Synthetic", "DiscordUser", source, 48, 48000); engine.addChannel(ch); sessions.join(ch, "910000000000000001", "920000000000000001", "Synthetic");
+  ch.approvalGateOpen = true; const bus = new VcBus("vc", "VC", 48); engine.addBus(bus); ch.vcSends.set(bus.id, { gainDb: 0, mute: false });
+  assert.equal(control.execute({ type: "SET_CHANNEL_HPF", channelId: ch.id, enabled: false }).ok, true); assert.equal(ch.hpfCutoffHz, 80);
+  assert.equal(control.execute({ type: "SET_CHANNEL_COMPRESSOR_PRESET", channelId: ch.id, preset: "STRONG" }).ok, true);
+  for (let n = 0; n < 30; n++) engine.processBlock();
+  assert.ok(control.meterSnapshot().channels[0].compressorGainReductionDb > 0); assert.ok(control.snapshot().buses[0].meter.peak > 0);
+  control.execute({ type: "SET_BUS_MUTE", busId: bus.id, mute: true }); engine.processBlock();
+  assert.equal(control.snapshot().buses[0].meter.peak, 0); assert.ok(control.snapshot().buses[0].inputMeter.peak > 0);
+  control.state = "READY"; assert.equal(control.execute({ type: "SET_LIMITER", busId: bus.id, enabled: false }).ok, false);
+  control.state = "ON_AIR"; assert.equal(control.execute({ type: "SET_LIMITER", busId: bus.id, enabled: false }).ok, false);
+  control.state = "SETUP"; assert.equal(control.execute({ type: "SET_LIMITER", busId: bus.id, enabled: false }).ok, true);
+  await profiles.flush(); const restoredProfiles = new UserProfileStore(root), restored = new AudioChannel("next", "Synthetic", "DiscordUser", source, 48, 48000); restored.currentVoiceChannelId = "920000000000000001";
+  restoredProfiles.restoreOrCreate(restored, "910000000000000001", "Synthetic");
+  assert.equal(restored.hpfEnabled, false); assert.equal(restored.hpfCutoffHz, 80); assert.equal(compressorPreset(restored.compressorEnabled, restored.compressor), "STRONG"); await restoredProfiles.flush();
+});

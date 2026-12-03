@@ -48,6 +48,9 @@ export function createOutputSelectorControls(root, sendCommand, { conflicts = ()
   panels.addEventListener('input', event => {
     if (event.target.dataset.master && connected) sendCommand({ type: 'SET_BUS_MASTER', busId: event.target.dataset.master, db: Number(event.target.value) });
   });
+  panels.addEventListener('change', event => {
+    if (connected && event.target.dataset.comp && current.state !== 'FAULT') sendCommand({ type: 'SET_BUS_COMPRESSOR_PRESET', busId: event.target.dataset.comp, preset: event.target.value });
+  });
   function populateForm() {
     const buses = current.buses.filter(bus => !bus.selector && !Array.isArray(bus.groupSourceIds));
     const bus = selectors().find(bus => bus.id === select.value);
@@ -117,8 +120,16 @@ export function createOutputSelectorControls(root, sendCommand, { conflicts = ()
         const mute = document.createElement('button'); mute.type = 'button'; mute.className = 'channel-toggle'; mute.dataset.mute = bus.id;
         const limiter = document.createElement('button'); limiter.type = 'button'; limiter.dataset.limiter = bus.id;
         const reduction = document.createElement('span');
+        const compLabel = document.createElement('label'); compLabel.textContent = 'COMP ';
+        const comp = document.createElement('select'); comp.dataset.comp = bus.id; comp.setAttribute('aria-label', `${bus.label} COMPプリセット`);
+        for (const [value, label] of [['OFF','OFF'],['WEAK','弱'],['MEDIUM','中'],['STRONG','強'],['CUSTOM','カスタム']]) {
+          const option = new Option(label, value); option.disabled = value === 'CUSTOM'; comp.append(option);
+        }
+        compLabel.append(comp);
+        const compGr = document.createElement('small');
         panel.append(title, status, teams, off, masterLabel, meter, mute, limiter, reduction);
-        views.set(bus.id, { panel, title, status, buttons, master, db, meter, off, mute, limiter, reduction });
+        panel.append(compLabel, compGr);
+        views.set(bus.id, { panel, title, status, buttons, master, db, meter, off, mute, limiter, reduction, comp, compGr });
         return panel;
       }));
     }
@@ -138,7 +149,10 @@ export function createOutputSelectorControls(root, sendCommand, { conflicts = ()
       if (document.activeElement !== view.master) view.master.value = bus.masterDb;
       view.db.textContent = `${bus.masterDb.toFixed(1)} dB`;
       view.meter.value = Math.min(1, Math.max(0, bus.meter.peak));
-      view.reduction.textContent = ` GR ${bus.limiterGainReductionDb.toFixed(1)} dB`;
+      view.reduction.textContent = ` LIMITER GR ${bus.limiterGainReductionDb.toFixed(1)} dB`;
+      view.comp.value = bus.compressorPreset ?? 'CUSTOM';
+      view.comp.disabled = !connected || snapshot.state === 'FAULT';
+      view.compGr.textContent = `COMP GR ${(bus.compressorGainReductionDb ?? 0).toFixed(1)} dB · OUT（MASTER後）`;
       view.mute.textContent = bus.mute ? 'MASTER MUTED' : 'MASTER ON';
       view.mute.classList.toggle('on', !bus.mute);
       view.mute.classList.toggle('off', bus.mute);

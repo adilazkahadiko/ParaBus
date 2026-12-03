@@ -1985,8 +1985,15 @@ function createStrip(channel) {
     busSendNumber: node.querySelector(".bus-send-number"),
     inputFill: node.querySelector(".input-meter-fill"),
     inputValue: node.querySelector(".input-meter-value"),
+    hpf: node.querySelector('.participant-hpf'), comp: node.querySelector('.participant-comp-preset'),
+    compGr: node.querySelector('.participant-comp-gr'), dspSummary: node.querySelector('.participant-dsp-summary'),
   };
   node.dataset.channelId = channel.id;
+  refs.hpf.addEventListener('click', () => {
+    const live = snapshot?.channels.find(source => source.id === node.dataset.channelId);
+    if (live) sendCommand({ type: 'SET_CHANNEL_HPF', channelId: live.id, enabled: !live.hpfEnabled });
+  });
+  refs.comp.addEventListener('change', () => sendCommand({ type: 'SET_CHANNEL_COMPRESSOR_PRESET', channelId: node.dataset.channelId, preset: refs.comp.value }));
   refs.name.addEventListener("dragstart", (event) => {
     if (!["SETUP", "READY"].includes(snapshot?.state)) return event.preventDefault();
     event.dataTransfer.setData("text/plain", node.dataset.userId);
@@ -2048,6 +2055,14 @@ function createStrip(channel) {
 }
 
 function renderParticipant(channel, refs, index, currentSnapshot, bus, showScope) {
+  const comp = channel.compressorPreset ?? 'CUSTOM', compLabel = ({ OFF: 'OFF', WEAK: '弱', MEDIUM: '中', STRONG: '強', CUSTOM: 'カスタム' })[comp];
+  refs.hpf.textContent = `HPF ${channel.hpfEnabled ? 'ON' : 'OFF'}（${channel.hpfCutoffHz ?? 80}Hz）`;
+  refs.hpf.setAttribute('aria-pressed', String(Boolean(channel.hpfEnabled)));
+  refs.hpf.classList.toggle('active', Boolean(channel.hpfEnabled));
+  refs.comp.value = comp;
+  refs.compGr.textContent = `COMP GR ${(channel.compressorGainReductionDb ?? 0).toFixed(1)} dB`;
+  refs.dspSummary.textContent = `HPF ${channel.hpfEnabled ? 'ON' : 'OFF'} · COMP ${compLabel}`;
+  refs.hpf.disabled = refs.comp.disabled = currentSnapshot.state === 'FAULT' || socket?.readyState !== WebSocket.OPEN;
   const session = participantSession(currentSnapshot, channel);
   const displayName = participantDisplayName(currentSnapshot, channel);
   const bot = participantBot(currentSnapshot, channel);
@@ -2163,8 +2178,15 @@ function createMasterStrip(bus) {
     number: node.querySelector(".vc-master-number"),
     cue: node.querySelector(".vc-master-cue"),
     mute: node.querySelector(".vc-master-mute"),
+    comp: node.querySelector('.bus-comp-preset'), compGr: node.querySelector('.bus-comp-gr'),
+    limiter: node.querySelector('.bus-limiter'), limiterGr: node.querySelector('.bus-limiter-gr'),
   };
   node.dataset.busId = bus.id;
+  refs.comp.addEventListener('change', () => sendCommand({ type: 'SET_BUS_COMPRESSOR_PRESET', busId: node.dataset.busId, preset: refs.comp.value }));
+  refs.limiter.addEventListener('click', () => {
+    const live = snapshot?.buses.find(source => source.id === node.dataset.busId);
+    if (live && snapshot.state === 'SETUP') sendCommand({ type: 'SET_LIMITER', busId: live.id, enabled: !live.limiterEnabled });
+  });
   const header = node.querySelector("header");
   header.tabIndex = 0; header.setAttribute("role", "button");
   header.title = "このVCの参加者を表示";
@@ -2209,6 +2231,14 @@ function renderMasters(currentSnapshot) {
   elements.masterPanel.hidden = buses.length === 0;
   for (const bus of buses) {
     const refs = masterRefs.get(bus.id) ?? createMasterStrip(bus);
+    refs.comp.value = bus.compressorPreset ?? 'CUSTOM';
+    refs.compGr.textContent = `COMP GR ${(bus.compressorGainReductionDb ?? 0).toFixed(1)} dB`;
+    refs.limiter.textContent = `LIMITER ${bus.limiterEnabled ? 'ON' : 'OFF'}`;
+    refs.limiter.classList.toggle('off', !bus.limiterEnabled);
+    refs.limiter.setAttribute('aria-pressed', String(Boolean(bus.limiterEnabled)));
+    refs.limiter.disabled = currentSnapshot.state !== 'SETUP' || socket?.readyState !== WebSocket.OPEN;
+    refs.comp.disabled = currentSnapshot.state === 'FAULT' || socket?.readyState !== WebSocket.OPEN;
+    refs.limiterGr.textContent = `LIMITER GR ${(bus.limiterGainReductionDb ?? 0).toFixed(1)} dB`;
     const bot = mixBots(currentSnapshot).find((candidate) => candidate.voiceChannelId === bus.linkedDiscordVoiceChannelId);
     refs.node.classList.toggle("selected", Boolean(bot && bot.profileId === selectedMixBotProfileId));
     refs.node.querySelector("header").setAttribute("aria-pressed", String(Boolean(bot && bot.profileId === selectedMixBotProfileId)));
@@ -2229,7 +2259,7 @@ function renderMasters(currentSnapshot) {
     refs.cue.classList.toggle("active", cueActive);
     refs.cue.setAttribute("aria-pressed", String(cueActive));
     refs.cue.setAttribute("aria-label", `${bus.label} CUE`);
-    updateMeter(refs.meter, null, bus.inputMeter ?? bus.meter);
+    updateMeter(refs.meter, null, bus.meter);
     syncFader(`master:${bus.id}`, refs.fader, refs.number, bus.masterDb);
   }
 }
