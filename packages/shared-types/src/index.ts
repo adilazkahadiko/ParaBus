@@ -109,6 +109,7 @@ export interface PersistentUserProfileSnapshot {
   busSends: Record<string, { gainDb: number; mute: boolean }>;
   recallSafe: string[];
   trusted: boolean;
+  rememberedApproval?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -706,6 +707,7 @@ export type ControlCommand =
   | { type: "RESET_USER_STRIP_ORDER" }
   | { type: "SET_PARTICIPANT_APPROVAL"; channelId: string; discordUserId: string; approved: boolean; expectedSessionGeneration: number; expectedApprovalRevision: number }
   | { type: "SET_USER_TRUSTED"; channelId: string; trusted: boolean; confirmed?: boolean }
+  | { type: "RESET_REMEMBERED_APPROVALS"; confirmed?: boolean }
   | { type: "SET_RECEIVER_OWNER"; guildId: string; voiceChannelId: string; profileId: string; expectedCurrentOwner: string | null; expectedReceiverGeneration: number; confirmed?: boolean }
   | { type: "SET_VC_SEND"; channelId: string; busId: string; db?: number; mute?: boolean }
   | { type: "SET_BUS_MASTER"; busId: string; db: number }

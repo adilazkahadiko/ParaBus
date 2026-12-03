@@ -37,7 +37,7 @@ export class UserSessionRegistry {
       return;
     }
     const profile = this.profiles.restoreOrCreate(channel, discordUserId, displayName);
-    const sessionApproval: ParticipantApprovalState = current?.sessionApproval ?? (profile.trusted ? "APPROVED" : "PENDING");
+    const sessionApproval: ParticipantApprovalState = current?.sessionApproval ?? (profile.trusted || profile.rememberedApproval ? "APPROVED" : "PENDING");
     channel.approvalGateOpen = sessionApproval === "APPROVED";
     channel.preferredStripPosition = profile.preferredStripPosition;
     this.sessions.set(discordUserId, {
@@ -55,7 +55,7 @@ export class UserSessionRegistry {
     this.#activeChannels.set(discordUserId, channel);
     const event: UserJoinEvent = {
       kind: current ? "REJOIN_RESTORED" : "JOINED",
-      automaticApproval: !current && profile.trusted,
+      automaticApproval: !current && Boolean(profile.trusted || profile.rememberedApproval),
     };
     for (const listener of this.#joinListeners) listener(channel, profile, event);
   }
@@ -69,8 +69,11 @@ export class UserSessionRegistry {
     channel.approvalGateOpen = false;
     for (const listener of this.#leaveListeners) listener(channel);
     this.#activeChannels.delete(discordUserId);
+    const profile = this.profiles.profiles.get(discordUserId);
+    const keepApproval = Boolean(profile?.rememberedApproval || profile?.trusted);
     this.sessions.set(discordUserId, {
       ...session,
+      ...(keepApproval || session.sessionApproval !== "APPROVED" ? {} : { sessionApproval: "PENDING" as const, sessionGeneration: this.allocateSessionGeneration(), approvalRevision: 1 }),
       currentChannelId: null,
       currentVC: null,
       online: false,
@@ -115,7 +118,15 @@ export class UserSessionRegistry {
     const changed = session.sessionApproval !== next || channel.approvalGateOpen !== approved;
     channel.approvalGateOpen = approved;
     this.sessions.set(session.discordUserId, { ...session, approvalRevision: session.approvalRevision + 1, sessionApproval: next, audioActive: approved && session.online });
+    this.profiles.rememberApproval(discordUserId, approved);
     return changed;
+  }
+
+  resetRememberedApprovals(): void {
+    this.profiles.resetRememberedApprovals();
+    // Live sessions keep their gate; offline sessions must not reuse old approval.
+    for (const [id, session] of this.sessions) if (!session.online) this.sessions.set(id, { ...session,
+      sessionGeneration: this.allocateSessionGeneration(), approvalRevision: 1, sessionApproval: "PENDING", audioActive: false });
   }
 
   setTrusted(channel: AudioChannel, trusted: boolean): boolean {

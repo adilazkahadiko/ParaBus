@@ -504,6 +504,12 @@ export class AudioEngine {
   readonly outputs: Float32Array[];
   readonly outputTestTones: TopologySet<number>;
   readonly outputTestTonePhases: Float64Array;
+  readonly #sourceAdded = new Set<(source: AudioChannel | VcBus) => void>();
+  /** Control-thread lifecycle notification; never called by processBlock. */
+  onSourceAdded(listener: (source: AudioChannel | VcBus) => void): () => void {
+    this.#sourceAdded.add(listener);
+    return () => this.#sourceAdded.delete(listener);
+  }
   readonly startedAt = Date.now();
   callbackLoad = 0;
   lastBlockDurationMs = 0;
@@ -566,6 +572,7 @@ export class AudioEngine {
     if (this.channels.size >= MAX_RX_CHANNELS) throw new Error(`maximum ${MAX_RX_CHANNELS} channels exceeded`);
     if (this.channels.has(channel.id)) throw new Error(`channel already exists: ${channel.id}`);
     this.channels.set(channel.id, channel);
+    for (const listener of this.#sourceAdded) listener(channel);
   }
 
   removeChannel(channelId: string): void {
@@ -581,6 +588,7 @@ export class AudioEngine {
     if (bus.selector ? selectors >= MAX_OUTPUT_SELECTORS : this.buses.size - selectors >= MAX_VC_BUSES) throw new Error("Bus / selector limit exceeded");
     if (this.buses.has(bus.id)) throw new Error(`bus already exists: ${bus.id}`);
     this.buses.set(bus.id, bus);
+    for (const listener of this.#sourceAdded) listener(bus);
   }
 
   removeBus(busId: string): void {

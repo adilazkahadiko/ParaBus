@@ -489,6 +489,8 @@
  <details class="external-section"><summary>注意事項</summary><p>認証つきの別PC操作はTLS 1.3専用です。初回のWindowsファイアウォール許可画面は利用者自身で許可してください。アプリは規則を追加・変更しません。</p><p>共用ネットワークでは必要な機器・IP・操作だけを許可し、使い終わったらOFFにしてください。接続コードは人に見せない・チャットに貼らないでください。</p><p>段階Bは機器ごとの許可と操作ごとのarm/execute確認が必要です。設定・Bot接続・データ削除はLANから使えません。</p></details></section></div>
 <div id="setup-panel-app" class="setup-tab-panel" role="tabpanel" aria-labelledby="setup-tab-app" tabindex="0" hidden><form id="application-settings-form" class="setup-app-settings setup-panel" data-local-only><h3 id="application-settings-title">アプリ設定</h3><section class="application-settings" aria-labelledby="application-settings-title"><div><small>次回起動から反映されます</small></div><label><span>PORT</span><input id="application-port" type="number" min="1024" max="65535" step="1" required></label></section><div class="setup-runtime"><button id="save-application-settings" class="primary-action" type="submit">設定を保存</button></div></form>          <section id="participant-data" class="setup-panel" aria-labelledby="participant-data-title" data-local-only>
             <h3 id="participant-data-title">参加者データ</h3>
+            <p>ALLOWした承認は次回も覚えます。「承認をすべてリセット」は承認の記憶とTrustedを消します。今接続中の人の承認はその場では外さず、次の参加・再起動からPENDINGに戻ります。</p>
+            <button id="reset-remembered-approvals" class="danger-action" type="button">承認をすべてリセット</button>
             <p>本人のDiscord IDと照合してください。参加者設定と、全シーン内のその人のチャンネル値を削除します。接続中は削除できません。</p>
             <label>表示名・Discord IDで検索<input type="search" data-participant-search autocomplete="off" /></label>
             <button type="button" data-participant-refresh>参加者一覧を再読み込み</button>

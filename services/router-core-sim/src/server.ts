@@ -36,6 +36,7 @@ import { OperationalHealthTracker, OperationalLog } from "./operational-log.ts";
 import { localAudioFaultDetail } from "./audio-fault-diagnostics.ts";
 import { SceneStore } from "./scene-store.ts";
 import { OutputSelectorStore } from "./output-selector-store.ts";
+import { MixerStateStore } from "./mixer-state-store.ts";
 import { ParticipantDataManager } from "./participant-data.ts";
 import { createParticipantDataHandler } from "./participant-data-api.ts";
 import { runtimeInfo } from "./runtime-info.ts";
@@ -117,6 +118,7 @@ const operationalLog = new OperationalLog(settingsRoot);
 const sceneStore = new SceneStore(settingsRoot, message => reportPermissionWarning(message));
 const outputSelectorStore = new OutputSelectorStore(settingsRoot, message => reportPermissionWarning(message));
 outputSelectorStore.restore(engine);
+const mixerStateStore = new MixerStateStore(settingsRoot, message => reportPermissionWarning(message));
 const operationalHealth = new OperationalHealthTracker();
 const startupSettings = settingsStore.snapshot();
 let startupBotConfig: unknown = [];
@@ -140,6 +142,8 @@ const discordIngest = new DiscordIngestServer(
   receiverOwnershipStore,
 );
 const control = new ControlPlane(engine, outputManager, discordIngest, inputManager, recorder, userSessions, (event) => operationalLog.append(event), cueOutputManager);
+mixerStateStore.restore(engine, discordIngest);
+mixerStateStore.attach(control);
 outputSelectorStore.attach(control);
 reportPermissionWarning = message => control.recordExternalEvent("WARNING", message);
 for (const message of permissionWarnings) reportPermissionWarning(message);
@@ -758,6 +762,7 @@ function shutdown(exitCode = 0): void {
   clearInterval(desktopAuthLogTimer);
   desktopAuthFailures.flush(true);
   control.endParticipantSession();
+  const mixerFlush = mixerStateStore.close();
   const profileFlush = userProfileStore.flush();
   for (const socket of websocketClients) socket.destroy();
   outputManager.stop();
@@ -767,6 +772,7 @@ function shutdown(exitCode = 0): void {
   programAudioShadow.close();
   const cleanup = Promise.all([
     profileFlush,
+    mixerFlush,
     settingsStore.flush(),
     sceneStore.flush(),
     outputSelectorStore.save(engine).then(() => outputSelectorStore.flush()),

@@ -113,6 +113,7 @@ function sanitizeProfile(value: unknown, fallbackPosition: number): PersistentUs
     busSends: sanitizeBusSends(raw.busSends ?? raw.vcSends),
     recallSafe,
     trusted: boolean(raw.trusted, false),
+    rememberedApproval: boolean(raw.rememberedApproval, false),
     createdAt: timestamp(raw.createdAt, now),
     updatedAt: timestamp(raw.updatedAt, now),
   };
@@ -210,6 +211,19 @@ export class UserProfileStore {
 
   isTrusted(discordUserId: string): boolean {
     return this.profiles.get(discordUserId)?.trusted === true;
+  }
+
+  rememberApproval(discordUserId: string, approved: boolean): void {
+    const profile = this.profiles.get(discordUserId);
+    if (!profile) return;
+    profile.rememberedApproval = approved; profile.updatedAt = new Date().toISOString(); this.queueFlush();
+  }
+
+  resetRememberedApprovals(): void {
+    for (const profile of this.profiles.values()) {
+      profile.rememberedApproval = false; profile.trusted = false; profile.updatedAt = new Date().toISOString();
+    }
+    this.queueFlush();
   }
 
   async deleteConfirmed(discordUserId: string): Promise<void> {
@@ -364,6 +378,7 @@ export class UserProfileStore {
       busSends,
       recallSafe: previous ? [...previous.recallSafe] : [],
       trusted: previous?.trusted ?? false,
+      rememberedApproval: previous?.rememberedApproval ?? false,
       createdAt: previous?.createdAt ?? now,
       updatedAt: now,
     };

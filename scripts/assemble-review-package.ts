@@ -113,7 +113,7 @@ writeFileSync(join(source, "binary-origin/README.txt"), "Legacy private native a
 cpSync(join(repo, "docs/CORRESPONDING_SOURCE.txt"), join(source, "README.txt"));
 assert.ok(existsSync(join(source, "app/docs/OPERATOR_PRIVACY.ja.md")), "Operator privacy guide missing from corresponding source");
 json(join(source, "SOURCE_INVENTORY.json"), { applicationSourceCommit: commit, binaryOriginCommit: baseCommit, files: files(source).map(path => ({ path, sha256: hash(join(source, path)) })) });
-const forbidden = /(^|\/)(?:\.env|discord-bots\.json|user-profiles\.json|receiver-owners\.json|scenes\.json|tokens\.json|secrets\.json|credentials\.json|\.git|logs|recordings|support|segfault-handler)(\/|$)/i;
+const forbidden = /(^|\/)(?:\.env|discord-bots\.json|user-profiles\.json|mixer-state\.json(?:\.[^/]*)?|receiver-owners\.json|scenes\.json|tokens\.json|secrets\.json|credentials\.json|\.git|logs|recordings|support|segfault-handler)(\/|$)/i;
 for (const path of [...files(app), ...files(source)]) assert.ok(!forbidden.test(path), `Private/omitted runtime data in artifact: ${path}`);
 const textExtensions = /\.(?:ts|js|json|txt|md|html|ps1|cmd|command|sh|yml|toml|lock)$/i;
 let scanned = 0;

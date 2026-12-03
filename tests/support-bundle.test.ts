@@ -150,6 +150,8 @@ async function fixture(t: { after: (fn: () => Promise<void>) => void }) {
   await writeFile(join(root, "recordings", "secret.wav"), "RAW_RECORDING_MARKER");
   await writeFile(join(root, "scenes.json"), "RAW_SCENE_MARKER");
   await writeFile(join(root, "user-profiles.json"), "RAW_USER_PROFILE_MARKER");
+  await writeFile(join(root, "mixer-state.json"), "RAW_MIXER_STATE_MARKER");
+  await writeFile(join(root, "mixer-state.json.invalid-fixture"), "RAW_MIXER_STATE_MARKER");
   await writeFile(join(root, "release-build-info.json"), JSON.stringify({ schemaVersion: 1, buildCommit: commit, token }));
   const event = (message: string) => JSON.stringify({ at: now, level: "WARNING", message, token, extra: { token: envSecret } }) + "\n";
   const logs = [event(`${participant}: audio samples dropped +960`), event(`Operator Bot: TX dropped frames +4`), event(`${guild} / ${vc} ${userId} ${token} ${envSecret}`), event("Unknown historic participant 私の名前"), event("Audio engine xruns +59")].join("");
@@ -274,7 +276,7 @@ test("support ZIP uses an explicit allowlist, redacts secrets and anonymizes IDs
   assert.equal(first.directory, join(root, "support"));
   const raw = await readFile(first.path), entries = unzip(raw);
   assert.deepEqual([...entries.keys()].sort(), ["bot-summary.json", "bundle-info.json", "diagnostics.json", "logs/operational-2026-09-30.jsonl", "logs/operational-2026-10-06.jsonl", "logs/router.log", "release-build-info.json", "runtime-info.json", "system.json"].sort());
-  for (const secret of [token, envSecret, userId, guildId, vcId, participant, guild, vc, "RAW_BOT_CONFIG_MARKER", "RAW_RECORDING_MARKER", "RAW_SCENE_MARKER", "RAW_USER_PROFILE_MARKER", "私の名前", "raw-secret-key"]) assert.equal(raw.includes(Buffer.from(secret)), false, `bundle leaked ${secret}`);
+  for (const secret of [token, envSecret, userId, guildId, vcId, participant, guild, vc, "RAW_BOT_CONFIG_MARKER", "RAW_RECORDING_MARKER", "RAW_SCENE_MARKER", "RAW_USER_PROFILE_MARKER", "RAW_MIXER_STATE_MARKER", "私の名前", "raw-secret-key"]) assert.equal(raw.includes(Buffer.from(secret)), false, `bundle leaked ${secret}`);
   assert.equal(/\b\d{17,20}\b/.test(raw.toString()), false);
   const diagnostics = JSON.parse(entries.get("diagnostics.json")!);
   assert.match(diagnostics.discord.sources[0].userId, /^user-[a-f0-9]{12}$/);
