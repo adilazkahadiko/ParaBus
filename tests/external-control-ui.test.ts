@@ -72,7 +72,7 @@ test("desktop external UI displays token once, manages individual B grants and r
   assert.equal($("external-control-setup-status").textContent, $("external-control-status").textContent);
   state = "SETUP"; timers.at(-1)!(); await flush();
   const revoke = $("external-control-devices").children[0].children[0].children[3];
-  assert.equal(revoke.textContent, "取り消し"); revoke.emit("click"); await flush();
+  assert.equal(revoke.textContent, "取り消し"); assert.equal(revoke.className, "danger-action"); revoke.emit("click"); await flush();
   assert.ok(requests.some(r => r.input.action === "revoke" && r.input.deviceId === "fake-id"));
   const remove = $("external-control-devices").children[0].children[0].children[1]; assert.equal(remove.textContent, "削除"); assert.equal(remove.disabled, false);
   remove.emit("click"); await flush(); assert.ok(requests.some(r => r.input.action === "delete" && r.input.deviceId === "fake-id"));

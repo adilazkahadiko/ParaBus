@@ -94,3 +94,22 @@ test('SETUP form exposes settings and excludes groups/selectors as sources; READ
   f.snapshot.state = 'SETUP'; f.render(f.snapshot); f.form.elements.selectorId.value = 'selector-0'; f.form.elements.selectorId.emit('change');
   assert.equal(f.form.elements.name.value, 'Selector 0'); f.remove.emit('click'); assert.equal(f.calls.at(-1).type, 'REMOVE_OUTPUT_SELECTOR');
 });
+
+test('selector master mute visibly toggles without rebuilding controls and remains usable ON AIR', () => {
+  const f = fixture(), panel = f.panels.children[0], mute = panel.children[6];
+  assert.equal(mute.textContent, 'MASTER ON'); assert.ok(mute.classes.has('on'));
+  assert.equal(mute.attributes['aria-pressed'], 'true');
+  f.snapshot.state = 'ON_AIR';
+  f.panels.emit('click', mute);
+  assert.deepEqual(f.calls.pop(), { type: 'SET_BUS_MUTE', busId: 'selector-0', mute: true });
+  f.selectors[0].mute = true; f.render(f.snapshot);
+  assert.equal(f.panels.children[0], panel); assert.equal(mute.textContent, 'MASTER MUTED');
+  assert.ok(mute.classes.has('off')); assert.equal(mute.classes.has('on'), false);
+  assert.equal(mute.attributes['aria-pressed'], 'false'); assert.match(panel.children[0].textContent, /MUTE中/);
+  assert.equal(mute.disabled, false);
+  f.panels.emit('click', mute);
+  assert.deepEqual(f.calls.pop(), { type: 'SET_BUS_MUTE', busId: 'selector-0', mute: false });
+  f.selectors[0].mute = false; f.render(f.snapshot);
+  assert.equal(mute.textContent, 'MASTER ON'); assert.ok(mute.classes.has('on'));
+  assert.doesNotMatch(panel.children[0].textContent, /MUTE中/);
+});
