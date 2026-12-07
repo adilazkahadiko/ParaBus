@@ -15,7 +15,7 @@ Before operating a Bot or recording, read the [operator privacy and data handlin
 > Read the [known issues and field checklist](docs/BETA.txt) first,
 > and always keep a backup audio path. Do not use ParaBus as your only, untested broadcast path.
 >
-> - In a real event on 2026-11-19, beta.6 (BUILD 7608a91) ran for about 8 hours with about 60 participants and 20 bots, including Stream Deck control and recording, without the application stopping; recording drops were 0 (user report). beta.9 itself has not undergone a long-running test.
+> - In a real event on 2026-11-19, beta.6 (BUILD 7608a91) ran for about 8 hours with about 60 participants and 20 bots, including Stream Deck control and recording, without the application stopping; recording drops were 0 (user report). beta.10 itself has not undergone a long-running test.
 > - The maintainer confirmed live Discord connection and audio send/receive with the beta.2 Windows ZIP, but only in a short test.
 > - On Windows 11 PCs with Smart App Control on, the bundled unsigned audio DLLs may be blocked from loading, preventing startup. The maintainer confirmed this with beta.2 on 2026-10-27.
 > - Check the status in **Windows Security → App & browser control → Smart App Control settings** ([Microsoft instructions](https://support.microsoft.com/en-us/windows/security/windows-security/app-browser-control-in-the-windows-security-app)). ParaBus currently has no workaround. Keep OS protection settings unchanged.
@@ -23,10 +23,12 @@ Before operating a Bot or recording, read the [operator privacy and data handlin
 
 ![ParaBus VC MIX screen with per-participant channel strips and level meters](assets/readme/mix.png)
 
-The user reported all two-PC checks passed on 2026-12-04 using beta.9 candidate 1. See [test scope](docs/BETA.txt).
+beta.10 candidate checks (2026-12-07/08): restart restore of VC Bus / GROUP settings, remembered approvals, approval reset and per-participant HPF / COMP passed in an isolated simulation of the same ZIP (simulated participants, no real Discord). The user confirmed COMP preset listening and post-master OUT meters on real hardware. Restore with real Discord bots and voice channels has not been tested. The beta.9 two-PC checks (2026-12-04) also passed. See [test scope](docs/BETA.txt).
 
 ## Features
 
+- Restores the previous mix (VC Bus / GROUP levels, mutes, COMP and outputs) and remembers participant approvals across restarts, with a reset button. Startup is always SETUP.
+- COMP presets (OFF / Weak / Medium / Strong) per bus and per participant, a per-participant HPF switch, visible LIMITER / gain reduction, and post-master OUT meters.
 - Output selectors: switching/additive modes, equal-power fades, long-press add/remove and OFF (up to eight).
 - Authenticated LAN control with TLS, per-device permissions, connection codes and IPv4/CIDR scopes.
 - Four SETUP tabs, integrated external device management and visible selector master mute state.
@@ -47,18 +49,18 @@ and [Discord bot setup](docs/DISCORD_RX.md).
 
 ## Download
 
-**Windows x64 beta: [v0.1.0-beta.9](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.9)**
+**Windows x64 beta: [v0.1.0-beta.10](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.10)**
 
-Guide updated: 2026-12-04 (Japan time). The beta.9 download links become available after publication.
+Guide updated: 2026-12-08 (Japan time). The beta.10 download links become available after publication.
 
-[Download ParaBus-windows-x64-v0.1.0-beta.9.zip](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.9/ParaBus-windows-x64-v0.1.0-beta.9.zip) ·
-[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.9/SHA256SUMS.txt)
+[Download ParaBus-windows-x64-v0.1.0-beta.10.zip](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.10/ParaBus-windows-x64-v0.1.0-beta.10.zip) ·
+[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.10/SHA256SUMS.txt)
 
 The ZIP includes Node.js, corresponding source and third-party notices. Extract it into a new folder.
 
 GitHub's "Source code (zip)" is the development source, not a runnable app.
 
-LAN connections and selector buttons require [Stream Deck plugin v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0). It stores tokens with Windows DPAPI; reverting to v0.1.3 requires entering the key again.
+beta.10 uses the same plugin as beta.9. LAN connections and selector buttons require [Stream Deck plugin v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0). It stores tokens with Windows DPAPI; reverting to v0.1.3 requires entering the key again.
 
 ## Requirements
 
@@ -107,12 +109,12 @@ and it cannot be shut down from another PC on the LAN.
 
 ## Updating
 
-Dependencies, audio native components and Node.js are unchanged from beta.8. Node.js remains 22.23.4.
+Dependencies, audio native components and Node.js are unchanged from beta.9. Node.js remains 22.23.4.
 
 By default, settings and `.env` are stored in the app folder. Extracting a new version into a new folder
 starts with an empty Bot list; settings from the old folder are not imported automatically.
 Protect backups of settings and recordings in an encrypted location accessible only to you.
-For beta.8 to beta.9, use the Bot export/import procedure below. Do not manually copy `.env` or other settings files. Keep the original production folder.
+For beta.9 to beta.10, use the Bot export/import procedure below. Do not manually copy `.env` or other settings files. Keep the original production folder.
 On Windows, Bot tokens are encrypted in `.env`. Re-enter tokens when copying settings to another PC or Windows account.
 
 If both versions provide these export/import controls, transfer Bot profiles using the UI on the PC running ParaBus:
@@ -128,7 +130,7 @@ If both versions provide these export/import controls, transfer Bot profiles usi
    Connect each Bot manually with **接続** (Connect) when ready.
 
 This export transfers only Bot profiles. Recreate audio devices, routing, Scenes, external devices/keys, LAN scopes
-and application settings such as the port. Re-enter Bot tokens. Set up devices and routing again using the
+and application settings such as the port. The saved mix state and remembered approvals start empty in a new folder, so approve participants again. Re-enter Bot tokens. Set up devices and routing again using the
 [operator manual](docs/manual.html), and lower the monitor volume before starting devices.
 These steps assume the default storage location and do not use manual copies of `.env` or other settings files.
 
