@@ -12,7 +12,7 @@ Botの運用・録音前に[運用者向けのプライバシーと保存デー�
 > 先に[既知の問題・現場での確認項目](docs/BETA.txt)を確認し、必ず予備の音声経路を用意してください。
 > 唯一の送出経路として無検証で使用しないでください。
 >
-> - beta.6（BUILD 7608a91）を2026-11-19の実イベントで約8時間、約60人・Bot 20台で使用し、Stream Deck操作と録音を行いました。本体は途中で停止せず、録音の取りこぼしは0でした（利用者報告）。beta.9自体の長時間試験は未実施です。
+> - beta.6（BUILD 7608a91）を2026-11-19の実イベントで約8時間、約60人・Bot 20台で使用し、Stream Deck操作と録音を行いました。本体は途中で停止せず、録音の取りこぼしは0でした（利用者報告）。beta.10自体の長時間試験は未実施です。
 > - メンテナーがbeta.2のWindows ZIP版で実Discordへの接続と音声の送受信を確認しましたが、短時間の試験のみです。
 > - Windows 11でスマート アプリ コントロールがオンの場合、同梱の署名のない音声DLLの読み込みが拒否され、起動しないことがあります。2026-10-27にメンテナーのPCでbeta.2を使って確認しました。
 > - 状態は **Windows セキュリティ → アプリ & ブラウザー コントロール → スマート アプリ コントロールの設定** で確認できます（[Microsoftの案内](https://support.microsoft.com/ja-jp/windows/security/windows-security/app-browser-control-in-the-windows-security-app)）。現時点でParaBus側の回避策はありません。OSの保護設定は変更しないでください。
@@ -20,10 +20,12 @@ Botの運用・録音前に[運用者向けのプライバシーと保存デー�
 
 ![参加者ごとのチャンネルストリップとレベルメーターが並ぶ ParaBus の VC MIX 画面](assets/readme/mix.png)
 
-2026-12-04の2台PC試験は全項目OKでした（利用者報告、beta.9候補版1）。[試験記録と範囲](docs/BETA.txt)を参照してください。
+beta.10候補版の試験（2026-12-07〜08）：VC Bus・GROUPの設定の再起動後の復元、承認の記憶、承認のリセット、参加者ごとのHPF・COMPの保存は、同じZIPを隔離した環境で模擬の参加者を使って確認し、合格しました（実Discordには接続していません）。COMPプリセットの聞こえ方と、MASTER後のOUTメーターは、利用者が実機で確認しました。実際のBot・VCでの復元は未確認です。beta.9の2台PC試験（2026-12-04）も全項目OKでした。[試験記録と範囲](docs/BETA.txt)を参照してください。
 
 ## できること
 
+- 前回のミックス（VC Bus・GROUPの音量・MUTE・COMP・出力先）を再起動後に復元し、参加者の承認を記憶（リセットボタンあり）。起動時は常にSETUP
+- COMPのプリセット（OFF・弱・中・強）をバスごと・参加者ごとに選択、参加者ごとのHPF ON/OFF、LIMITER・GR（ゲインリダクション）の表示、MASTER後のOUTメーター
 - Discordの参加者・VC（ボイスチャンネル）ごとの受信とミックス（1 PCあたりRX最大24 Bot・TX最大22 Bot・合計最大24 Bot）
 - 参加者ごとのDirect Outを物理出力chへ割り当て
 - Main / Cueを別デバイスへ出力、またはMainデバイスの空きchへCueを出力
@@ -46,18 +48,18 @@ Botの準備は[Discord設定](docs/DISCORD_RX.md)を参照してください。
 
 外部操作（Stream Deckなど）の使い方は[操作マニュアル](docs/manual.html#external-control)を参照してください。
 
-**Windows x64 ベータ版：[v0.1.0-beta.9](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.9)**
+**Windows x64 ベータ版：[v0.1.0-beta.10](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.10)**
 
-案内更新: 2026-12-04（日本時間）。配布リンクはbeta.9の公開後に有効になります。
+案内更新: 2026-12-08（日本時間）。配布リンクはbeta.10の公開後に有効になります。
 
-[ParaBus-windows-x64-v0.1.0-beta.9.zip をダウンロード](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.9/ParaBus-windows-x64-v0.1.0-beta.9.zip) ／
-[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.9/SHA256SUMS.txt)
+[ParaBus-windows-x64-v0.1.0-beta.10.zip をダウンロード](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.10/ParaBus-windows-x64-v0.1.0-beta.10.zip) ／
+[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.10/SHA256SUMS.txt)
 
 Node.js・対応ソース・第三者表記を同梱しています。新しい専用フォルダーへ展開してください。
 
 GitHubが表示する「Source code (zip)」は開発用ソースであり、起動用アプリではありません。
 
-LAN接続・出力セレクターのボタンには[Stream Deckプラグイン v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0)が必要です。鍵をWindows DPAPIで保存するため、v0.1.3へ戻すと鍵の入れ直しが必要です。
+beta.10のプラグインはbeta.9と同じです。LAN接続・出力セレクターのボタンには[Stream Deckプラグイン v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0)が必要です。鍵をWindows DPAPIで保存するため、v0.1.3へ戻すと鍵の入れ直しが必要です。
 
 ## 必要環境
 
@@ -105,13 +107,13 @@ Botは起動時に未接続で待機します。SETUPでBotを設定し、対象
 
 ## 更新
 
-依存パッケージ・音声native・Node.jsはbeta.8から変更していません。Node.jsは22.23.4です。
+依存パッケージ・音声native・Node.jsはbeta.9から変更していません。Node.jsは22.23.4です。
 
 設定と`.env`は、既定ではアプリのフォルダーに保存されます。新しい版を新しいフォルダーへ展開すると、
 Bot一覧は空の状態から始まり、前のフォルダーの設定は自動的には引き継がれません。
 WindowsのTokenは暗号化して`.env`に保存します。別のPCや別のWindowsアカウントへ設定をコピーした場合は、Tokenを入力し直してください。
 設定・録音をバックアップする場合は、暗号化された本人専用の場所で保護してください。
-beta.8からbeta.9へは、以下の書き出し・読み込みでBot設定だけを移します。.envや設定ファイルを手動コピーしません。元の運用フォルダーは保持してください。
+beta.9からbeta.10へは、以下の書き出し・読み込みでBot設定だけを移します。.envや設定ファイルを手動コピーしません。元の運用フォルダーは保持してください。
 
 前後の版に以下の書き出し・読み込み機能がある場合は、実行PCの画面からBot設定を引き継げます。
 
@@ -126,7 +128,7 @@ beta.8からbeta.9へは、以下の書き出し・読み込みでBot設定だ�
    準備ができたら、各Botの **接続** を明示的に押します。
 
 この書き出しで引き継ぐのはBot設定だけです。Token・Scene・音声デバイス・経路・外部操作の機器/鍵・LAN設定・PORTなどの
-アプリ設定は含まれず、作り直します。デバイスと経路は[マニュアル](docs/manual.html)に沿って設定し直し、
+アプリ設定は含まれず、作り直します。保存したミックスの状態と承認の記憶も新しいフォルダーでは空から始まるので、参加者を承認し直してください。デバイスと経路は[マニュアル](docs/manual.html)に沿って設定し直し、
 デバイスを開始する前にモニター音量を下げてください。
 この手順は既定の保存先を前提としており、`.env`やほかの設定ファイルの手動コピーは行いません。
 
