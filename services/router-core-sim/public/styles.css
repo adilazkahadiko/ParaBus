@@ -502,7 +502,7 @@ input[type="range"] {
 .vc-master-actions button { min-width: 0; min-height: 28px; padding: 2px; font-size: 7px; }
 #vc-master-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 128px)); }
 .vc-bus-master {
-  --output-axis: 50px;
+  --output-axis: 56px;
   grid-template-rows: auto auto auto 1fr;
   align-content: start;
 }
@@ -531,6 +531,7 @@ input[type="range"] {
   background: var(--green);
   transition: height 40ms linear;
 }
+.vc-bus-master .vc-master-meter.near-peak span { background: var(--amber); }
 .vc-bus-master .vc-master-meter.clipping span { background: var(--red); }
 .vc-master-meter-scale, .vc-master-fader-scale { position: relative; color: var(--muted); font: 9px ui-monospace, monospace; }
 .vc-master-fader-scale { margin-block: 7px; }

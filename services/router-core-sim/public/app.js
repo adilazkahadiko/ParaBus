@@ -1727,6 +1727,7 @@ function updateMeter(fill, output, meter, vertical = false, unit = "dB") {
   track.classList.toggle("clipping", peak >= 0.999);
   track.title = `Peak ${meterLabel(peak, unit)} · RMS ${meterLabel(meter?.rms ?? 0, unit)}${peak >= 0.999 ? " · CLIP" : ""}`;
   if (unit === "dBFS") {
+    track.classList.toggle("near-peak", peak >= 10 ** (-6 / 20));
     track.setAttribute("aria-valuenow", String(Math.max(-60, Math.min(0, meterDb(peak)))));
     track.setAttribute("aria-valuetext", track.title);
   }
@@ -2199,6 +2200,7 @@ function createMasterStrip(bus) {
     limiter: node.querySelector('.bus-limiter'), limiterGr: node.querySelector('.bus-limiter-gr'),
   };
   node.dataset.busId = bus.id;
+  node.querySelector(".vc-master-meter").setAttribute("aria-label", `${bus.label} MASTER後のOUTピーク (dBFS)`);
   for (const [selector, ticks, position] of [
     [".vc-master-meter-scale", [0, -6, -12, -24, -40, -60], db => -db / 60],
     [".vc-master-fader-scale", [12, 0, -10, -20, -40, -90], db => 1 - dbToFaderPosition(db) / 1000],
@@ -2287,10 +2289,7 @@ function renderMasters(currentSnapshot) {
     refs.scope.title = refs.scope.textContent;
     refs.fader.setAttribute("aria-label", `${bus.label} Master fader`);
     refs.number.setAttribute("aria-label", `${bus.label} Master level (dB)`);
-    const busOn = !bus.mute;
-    refs.mute.textContent = "MUTE";
-    refs.mute.classList.toggle("on", busOn);
-    refs.mute.classList.toggle("off", !busOn);
+    refs.mute.classList.toggle("off", Boolean(bus.mute));
     refs.mute.setAttribute("aria-pressed", String(bus.mute));
     refs.mute.setAttribute("aria-label", `${bus.label} MASTER MUTE`);
     const cueActive = currentSnapshot.monitorSourceId === bus.id;
@@ -2494,11 +2493,12 @@ function renderScenes(currentSnapshot) {
   if (nextPreviewSignature === scenePreviewSignature) return;
   scenePreviewSignature = nextPreviewSignature;
   if (elements.scenePreviewSummary.textContent !== previewSummary) elements.scenePreviewSummary.textContent = previewSummary;
-  const changeRow = (label, values, result, tone) => {
+  const changeRow = (label, values, result, tone, parameter = "") => {
     const row = document.createElement("tr");
     const item = document.createElement("th");
     item.scope = "row";
     item.textContent = label;
+    if (parameter) item.title = parameter;
     const comparison = document.createElement("td");
     comparison.textContent = values;
     const outcome = document.createElement("td");
@@ -2512,6 +2512,7 @@ function renderScenes(currentSnapshot) {
     `${formatSceneValue(change.from, change.parameter)} → ${formatSceneValue(change.to, change.parameter)}`,
     change.locked ? "SAFETY LOCK" : change.recallSafe ? "RECALL SAFE" : "APPLY",
     change.locked ? "locked" : change.recallSafe ? "safe" : "apply",
+    change.parameter,
   ));
   rows.push(...excludedParticipants.map(name => changeRow(name, "Scene保存後に参加", "対象外", "excluded")));
   elements.scenePreviewList.replaceChildren(...rows);

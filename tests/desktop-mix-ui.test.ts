@@ -920,8 +920,10 @@ test("desktop MIX reuses guarded Application and Emergency controls while physic
   assert.match(script, /type: "ACKNOWLEDGE_FAULT", confirmed: true/);
   assert.match(html, /設定ロック: 確認中/);
   assert.match(script, /設定ロック: \$\{productionLocked \? "ON" : "OFF"\}/);
-  assert.match(script, /受信: \$\{failedCount\} VC停止/);
-  assert.match(script, /システム: 正常/);
+  assert.match(html, /<dt>受信<\/dt><dd id="receiver-guard"/);
+  assert.match(script, /\$\{failedCount\} VC停止/);
+  assert.match(html, /<dt>システム<\/dt><dd id="control-state"/);
+  assert.match(script, /connected \? "正常" : "再接続中"/);
   assert.match(script, /type: "SET_STATE", state: locking \? "ON_AIR" : "SETUP", confirmed: true/);
   assert.doesNotMatch(script, />Profile ID</);
   assert.match(script, /Emergency Muteは解除されません/);
