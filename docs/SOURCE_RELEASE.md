@@ -2,19 +2,19 @@
 
 これはベータ版のソース一式です。検証範囲・既知の問題は[BETA.txt](BETA.txt)を参照してください。
 SoundGrid / LV1での本番実機確認は未完了です。
-[Windows x64 v0.1.0-beta.10](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.10)には対応ソース・第三者表記を同梱します（下記の作成手順を参照）。
-案内更新: 2026-12-08（日本時間）。現在の公開版はbeta.10です。
+[Windows x64 v0.1.0-beta.11](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.11)には対応ソース・第三者表記を同梱します（下記の作成手順を参照）。
+案内更新: 2026-12-08（日本時間）。
 
 Windows ZIP版は新しい専用フォルダーへ展開し、`ParaBus.exe`を開いて通知領域のPBアイコンから操作します。
 ソース版は下の導入を済ませてから`start-router.cmd`で起動します。ZIP版の起動にソース版の依存導入は不要です。
 
-beta.11候補のアプリ変更は[PR #48の公開mainコミット](https://github.com/adilazkahadiko/ParaBus/commit/b9988b768754b8a93f012d42be573d8542368731)に含まれます。候補の案内を含めた公開ソース全体のコミットは、梱包時のHEADを配布物のrelease-build-info.jsonとcomponent-provenance.jsonに記録します。検証実績は[BETA.txt](BETA.txt)を参照してください。
+beta.11のアプリ変更は[PR #48の公開mainコミット](https://github.com/adilazkahadiko/ParaBus/commit/b9988b768754b8a93f012d42be573d8542368731)に含まれます。配布案内を含めた公開ソース全体のコミットは、梱包時のHEADを配布物のrelease-build-info.jsonとcomponent-provenance.jsonに記録します。検証実績は[BETA.txt](BETA.txt)を参照してください。
 
 beta.10は前回の状態の復元（mixer-state.json）、承認の記憶とリセット、COMPプリセット・参加者ごとのHPF、MASTER後のメーター、用語集を含みます。npm依存・音声native・Node.jsはbeta.9から変更していません。
 
 beta.9は出力セレクター、TLSによる別PC操作、SETUPタブと外部操作の統合を含みます。TLS証明書生成はNode標準cryptoを使い、npm依存・音声native・Node.jsはbeta.8から変更していません。対応ソースの検証ではdavey/Cargo.lockも必須とし、収集したarchive、Cargo checksum、native入力と出自を照合します。
 
-beta.10からbeta.11候補への利用者向け更新は[README.ja.md「更新」](../README.ja.md#更新)を参照してください。Bot設定のみ書き出し/読み込みで移し、機器・経路・Scene・外部操作・LAN設定は再設定します。
+beta.10からbeta.11への利用者向け更新は[README.ja.md「更新」](../README.ja.md#更新)を参照してください。Bot設定のみ書き出し/読み込みで移し、機器・経路・Scene・外部操作・LAN設定は再設定します。
 
 ## 含めるもの・含めないもの
 
@@ -154,8 +154,8 @@ hash変更を拒否します。既知のASIO案内変更だけは、変更前後
 正常終了・失敗時の後始末とも、検証用展開先のプロセスだけを対象にします。
 
 ```powershell
-# 候補の作成に使用した公開checkout（この例ではHEAD）で実行する
-$expectedCommit = git rev-parse HEAD
+# 公開タグを取得できるcheckoutで実行する
+$expectedCommit = git rev-parse 'v0.1.0-beta.11^{commit}'
 runtime\node.exe scripts/windows-release-smoke.ts <target配下の新規展開先ParaBus> target\exe-smoke.json $expectedCommit
 ```
 

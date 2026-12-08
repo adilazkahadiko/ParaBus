@@ -262,9 +262,9 @@ package.json、package-lock.json、Cargo.toml、Cargo.lock、release/native-inpu
 Node.jsは引き続き22.23.4です。配布対象の文書追加に伴いrelease/release-manifest.jsonだけを更新しています。
 第三者部品のライセンス・出自の案内は上記を参照してください。
 
-## Windowsベータ版 beta.11 候補の配布準備（2026-12-08）
+## Windowsベータ版 beta.11 の配布（2026-12-08）
 
-beta.11候補で使うnpm依存・音声native・同梱Node.js（22.23.4）はbeta.10と同じです。対応ソースZIP、元のLICENSE/NOTICE、davey/Cargo.lock、部品の出自とSHA-256を引き続き同梱します。
+beta.11で使うnpm依存・音声native・同梱Node.js（22.23.4）はbeta.10と同じです。対応ソースZIP、元のLICENSE/NOTICE、davey/Cargo.lock、部品の出自とSHA-256を引き続き同梱します。
 
 ## Windowsベータ版 beta.10 の配布準備（2026-12-08）
 

@@ -1,7 +1,7 @@
 ParaBus 実行用ZIPの対応ソースと第三者表記
 
 このファイルは実行用ZIPに同梱する案内です。
-使用した実行ファイルの版・SHA-256は候補内のcomponent-provenance.jsonを参照してください。
+使用した実行ファイルの版・SHA-256は同梱のcomponent-provenance.jsonを参照してください。
 アプリの表示commitだけで、同梱EXE・DLLのすべてを再ビルドしたとは表示しません。
 
 提供するソース
@@ -9,7 +9,7 @@ ParaBus 実行用ZIPの対応ソースと第三者表記
 受領者には外側のZIPをそのまま提供してください。SHA256SUMS.txtも内包します。
 
 source.zip内の構成
-・app/：候補のTypeScript、Rust、UI、lockfile、build script、test、原文ライセンス。
+・app/：配布版のTypeScript、Rust、UI、lockfile、build script、test、原文ライセンス。
 ・binary-origin/：元CIとバイト照合したRustソース・lockfile・native/launcher生成scriptと照合表。
 ・native-source/：PortAudio、ASIO SDK、生成変更とbuild記録。
 ・npm/：同梱npm packageの固定archive（naudiodon2、Opusのbinding sourceと元表記を含む）。
@@ -32,7 +32,7 @@ DAVEの再ビルド
 2. davey-nodeでpnpm install --frozen-lockfileを実行します。
 3. 上流のnode-ci.ymlとpackage.jsonのbuild定義に従い、Windows x64向けにbuildします。
 4. Cargo.lockの変更がないこと、native load、Discordの実接続を確認します。
-この候補はnpm公式prebuiltを再利用しています。上流build logは取得期限切れです。
+この配布版はnpm公式prebuiltを再利用しています。上流build logは取得期限切れです。
 bit単位で同じbinaryを作れること、使用された全featuresの独立検証は完了していません。
 
 アプリとASIOの再ビルド

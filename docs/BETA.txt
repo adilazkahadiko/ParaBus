@@ -1,4 +1,4 @@
-ParaBus v0.1.0-beta.11 候補（案内更新：2026-12-08）
+ParaBus v0.1.0-beta.11（案内更新：2026-12-08）
 
 ParaBusはDiscord、Elgato（Stream Deck）、Steinberg（ASIO）と提携しておらず、各社の承認を受けていない非公式ソフトウェアです。各名称は各社の商標または登録商標です。
 Botの運用・録音前に docs/OPERATOR_PRIVACY.ja.md（プライバシーポリシー、同意、削除、暗号化の案内）を確認してください。
@@ -6,18 +6,18 @@ Botの運用・録音前に docs/OPERATOR_PRIVACY.ja.md（プライバシーポ�
 位置づけ
 試用・フィードバックのためのベータ版です。正式な安定版ではありません。
 Windows実機で検証しています。beta.6での多人数イベントの確認は下記「検証の範囲」を参照してください。
-別機種・SoundGrid/LV1での本番実機確認と、beta.11候補の長時間試験は未実施です。
-Windows x64版の配布ページ: https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.10 （公開中はbeta.10。beta.11候補は未公開）
+別機種・SoundGrid/LV1での本番実機確認と、beta.11の長時間試験は未実施です。
+Windows x64版の配布ページ: https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.11
 Windows ZIPに対応ソース・第三者表記を同梱しています。作成方法・配布構成は
 SOURCE_RELEASE.md、CORRESPONDING_SOURCE.txt、WINDOWS_BETA.txtを参照してください。
 第三者依存にはそれぞれのライセンスが適用されます。ルートのTHIRD_PARTY_NOTICES.mdを参照。
 本文の1058fb681f93・2b920eb1aafd・ed4c57df4431は、旧private履歴での検証・部品取得IDです。
 公開履歴のcommitとして探す必要はありません。配布物のBUILDと出自の記録はcomponent-provenance.jsonを参照。
 
-beta.10からbeta.11候補への更新（Bot設定だけを移す）
+beta.10からbeta.11への更新（Bot設定だけを移す）
 1. beta.10のSETUP → Botタブで「Bot設定を書き出し（Tokenなし）」を選び、本人専用の場所へ保存します。Bot Tokenは自分の安全な保管先から用意します。
-2. 録音停止・保存完了後に、利用者がbeta.10を通常終了します。受け取ったbeta.11候補を新しい専用フォルダーへ展開します。既存フォルダーへ上書きしません。
-3. beta.11候補のSETUP → Botタブで「Bot設定を読み込み」を選び、各BotのTokenを入れ直して、役割・Server/VC・MONO/STEREOを確認し「設定を保存」を押します。接続は明示的に行います。
+2. 録音停止・保存完了後に、利用者がbeta.10を通常終了します。受け取ったbeta.11を新しい専用フォルダーへ展開します。既存フォルダーへ上書きしません。
+3. beta.11のSETUP → Botタブで「Bot設定を読み込み」を選び、各BotのTokenを入れ直して、役割・Server/VC・MONO/STEREOを確認し「設定を保存」を押します。接続は明示的に行います。
 4. 引き継げるのはBot設定だけです。音声機器・経路・Scene・外部操作の機器/鍵・LAN設定・アプリ設定は作り直します。.envやほかの設定ファイルは手動コピーしません。
    ミックス状態の保存（mixer-state.json）と承認の記憶も、新しいフォルダーでは空から始まります。参加者は承認し直してください。
 5. セレクターを使うOUTから元のVC Busの直接割当を外し、二重出力を防ぎます。別PCの機器設定では「操作してよいセレクター」に必ずチェックして保存します。
@@ -26,7 +26,7 @@ beta.10からbeta.11候補への更新（Bot設定だけを移す）
 Bot Tokenの保存と設定の引き継ぎ
 WindowsではBot TokenをDPAPI（現在のWindowsアカウント）で暗号化して.envに保存します。
 設定を別のPCや別のWindowsアカウントへコピーした場合はTokenを入力し直してください。
-beta.10から候補への更新は上記のBot設定書き出し/読み込みだけを使います。
+beta.10からbeta.11への更新は上記のBot設定書き出し/読み込みだけを使います。
 .envへ平文のTokenを直接書いた場合は、次に起動したときに自動で暗号化します。
 この版で一度起動すると、.envのTokenは暗号化した形式に書き換わります。それより前の版（beta.7以前）では暗号化したTokenを読めないため、前の版に戻す場合は、SETUPでTokenを入力し直してください。
 元の.envを移行用にコピーしません。前の版を保管する場合は、Token・設定・録音・ログを本人専用の場所で保護してください。
@@ -45,10 +45,10 @@ Windows以外の開発環境では平文保存です。暗号化しても.envを
 手で編集する場合はParaBusを停止し、user-profiles.jsonとscenes.jsonの両方を確認してください。
 詳しくはdocs/OPERATOR_PRIVACY.ja.mdを参照してください。
 
-beta.11候補の変更と検証範囲
-beta.11候補では、MIXのVC MASTERにMASTER・LIMITER後の縦OUTメーター（dBFS）とゲイン（dB）を並べました。右上の状態と安全操作、SESSIONの録音とScene確認、SETUPの4タブと共有CUEのチャンネル選択も整理しました。
+beta.11の変更と検証範囲
+beta.11では、MIXのVC MASTERにMASTER・LIMITER後の縦OUTメーター（dBFS）とゲイン（dB）を並べました。右上の状態と安全操作、SESSIONの録音とScene確認、SETUPの4タブと共有CUEのチャンネル選択も整理しました。
 共有CUEはMainの出力形式から空きChを選び、有効な選択を保持します。使用できなくなったChは選び直してください。
-実装はPR #48の公開mainコミット b9988b768754b8a93f012d42be573d8542368731 です。PRではWindows CIと、隔離した実UIで録音・Scene・共有CUEおよび無音のテスト出力でのメーターを確認しました。beta.11配布候補の起動・操作確認は候補ごとの結果を参照してください。実Discord、実機の音声経路（SoundGrid/LV1を含む）、長時間運用はbeta.11では未実施です。
+実装はPR #48の公開mainコミット b9988b768754b8a93f012d42be573d8542368731 です。PRではWindows CIと、隔離した実UIで録音・Scene・共有CUEおよび無音のテスト出力でのメーターを確認しました。配布候補では隔離した新規展開先でParaBus.exeの起動と通常終了、空のBot設定、合成音とMock出力でVC MASTERのゲイン・OUT・MUTE、SETUPの4タブとSESSIONの表示を確認しました。beta.11では実Discord、実機CUEを含む音声経路（SoundGrid/LV1など）、録音WAVの聴取、長時間運用、既存設定の実移行は未実施です。
 PR #48の試験記録: https://github.com/adilazkahadiko/ParaBus/pull/48
 配布ZIPを作成した公開ソースの完全なコミットIDは、同梱のParaBus/release-build-info.jsonとcomponent-provenance.jsonを参照してください。
 
