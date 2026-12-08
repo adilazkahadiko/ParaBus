@@ -24,8 +24,15 @@ function helperEnvironment(path?: string): NodeJS.ProcessEnv {
     ...(path ? { PARABUS_PERMISSION_PATH: path } : {}) };
 }
 const sidScript = "[Security.Principal.WindowsIdentity]::GetCurrent().User.Value";
-const aclScript = "$ErrorActionPreference='Stop'; $a=Get-Acl -LiteralPath $env:PARABUS_PERMISSION_PATH; "
-  + "ConvertTo-Json -Compress -InputObject @($a.Access | Where-Object { $_.AccessControlType -eq 'Allow' } | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value })";
+const aclScript = String.raw`
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$PSModuleAutoLoadingPreference = 'None'
+Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1"
+Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psd1"
+$a = Get-Acl -LiteralPath $env:PARABUS_PERMISSION_PATH
+ConvertTo-Json -Compress -InputObject @($a.Access | Where-Object { $_.AccessControlType -eq 'Allow' } | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value })
+`;
 function psArgs(script: string) { return ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")]; }
 let currentSid: string | undefined;
 function validSid(value: string): string { const sid = value.trim(); if (!/^S-\d+(?:-\d+)+$/.test(sid)) throw new PrivateFileError(); return sid; }

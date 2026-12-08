@@ -19,8 +19,8 @@ jobs:
       matrix:
         include: >-
           ${{ fromJSON(inputs.windows_only
-            && '[{"label":"windows-x64","os":"windows-2022","arch":"x64"}]'
-            || '[{"label":"windows-x64","os":"windows-2022","arch":"x64"},{"label":"macos-intel","os":"macos-15-intel","arch":"x64"},{"label":"macos-apple-silicon","os":"macos-15","arch":"arm64"}]') }}
+            && '[{"label":"windows-x64","os":"windows-latest","arch":"x64"}]'
+            || '[{"label":"windows-x64","os":"windows-latest","arch":"x64"},{"label":"macos-intel","os":"macos-15-intel","arch":"x64"},{"label":"macos-apple-silicon","os":"macos-15","arch":"arm64"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
@@ -72,8 +72,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           npm run typecheck
-          # Windows ACL and DPAPI tests spawn PowerShell with short fail-closed timeouts.
-          node --test --test-concurrency=1 tests/*.test.ts
+          npm test
           npm run test:rust
           npm run test:core-ipc
 
