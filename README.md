@@ -25,6 +25,9 @@ Before operating a Bot or recording, read the [operator privacy and data handlin
 
 beta.10 candidate checks (2026-12-07/08): restart restore of VC Bus / GROUP settings, remembered approvals, approval reset and per-participant HPF / COMP passed in an isolated simulation of the same ZIP (simulated participants, no real Discord). The user confirmed COMP preset listening and post-master OUT meters on real hardware. Restore with real Discord bots and voice channels has not been tested. The beta.9 two-PC checks (2026-12-04) also passed. See [test scope](docs/BETA.txt).
 
+The beta.11 candidate puts the vertical post-MASTER/LIMITER OUT meter (dBFS) next to gain (dB) in MIX. It also reorganizes the status and safety controls, recording and Scene confirmation in SESSION, and the four SETUP tabs and shared CUE channel selection.
+The UI changes landed in public main commit b9988b768754b8a93f012d42be573d8542368731 (PR #48). The PR passed Windows CI and exercised recording, Scenes, shared CUE and metering in an isolated UI with silent test outputs. See the candidate's own results for package startup and UI smoke tests. Live Discord, physical audio paths including SoundGrid/LV1, and sustained operation remain untested for beta.11. [PR #48 test record](https://github.com/adilazkahadiko/ParaBus/pull/48).
+
 ## Features
 
 - Restores the previous mix (VC Bus / GROUP levels, mutes, COMP and outputs) and remembers participant approvals across restarts, with a reset button. Startup is always SETUP.
@@ -51,7 +54,7 @@ and [Discord bot setup](docs/DISCORD_RX.md).
 
 **Windows x64 beta: [v0.1.0-beta.10](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.10)**
 
-Guide updated: 2026-12-08 (Japan time). The beta.10 download links become available after publication.
+Guide updated 2026-12-08 (Japan time). beta.10 is the current public Windows x64 release. beta.11 is an unpublished candidate.
 
 [Download ParaBus-windows-x64-v0.1.0-beta.10.zip](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.10/ParaBus-windows-x64-v0.1.0-beta.10.zip) ·
 [SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.10/SHA256SUMS.txt)
@@ -109,12 +112,12 @@ and it cannot be shut down from another PC on the LAN.
 
 ## Updating
 
-Dependencies, audio native components and Node.js are unchanged from beta.9. Node.js remains 22.23.4.
+The beta.11 candidate uses the same dependencies, native audio components and Node.js 22.23.4 as beta.10.
 
 By default, settings and `.env` are stored in the app folder. Extracting a new version into a new folder
 starts with an empty Bot list; settings from the old folder are not imported automatically.
 Protect backups of settings and recordings in an encrypted location accessible only to you.
-For beta.9 to beta.10, use the Bot export/import procedure below. Do not manually copy `.env` or other settings files. Keep the original production folder.
+For beta.9 to the public beta.10 release, or beta.10 to the beta.11 candidate, use the Bot export/import procedure below. Do not manually copy `.env` or other settings files. Keep the original production folder.
 On Windows, Bot tokens are encrypted in `.env`. Re-enter tokens when copying settings to another PC or Windows account.
 
 If both versions provide these export/import controls, transfer Bot profiles using the UI on the PC running ParaBus:

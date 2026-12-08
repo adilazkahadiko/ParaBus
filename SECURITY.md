@@ -17,14 +17,14 @@ If a token may have leaked, revoke and regenerate it in the Discord Developer Po
 
 ParaBus is in beta. The Windows beta covered by this guide is [v0.1.0-beta.10](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.10).
 
-Guide updated: 2026-12-08 (Japan time); beta.10 publication is a separate step.
+Guide updated 2026-12-08 (Japan time). The beta.11 candidate has not been published.
 Fixes target the latest commit on `main`; update to the latest beta when a fix is released.
 
 ---
 
 ## サポート対象
 
-この案内はWindowsベータ版v0.1.0-beta.10を対象とします（公開準備中）。修正はmainの最新コミットを対象とし、修正版のベータが公開されたら更新してください。
+この案内はWindowsベータ版v0.1.0-beta.10を対象とします。beta.11は配布前の候補です。修正はmainの最新コミットを対象とし、修正版のベータが公開されたら更新してください。
 
 ## 外部操作API
 
