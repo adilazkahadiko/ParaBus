@@ -40,6 +40,7 @@ const elements = {
   removeGroupBus: document.querySelector("#remove-group-bus"),
   sharedCueChannel: document.querySelector("#shared-cue-channel"),
   sharedCueMode: document.querySelector("#shared-cue-mode"),
+  sharedCueNotice: document.querySelector("#shared-cue-notice"),
   applySharedCue: document.querySelector("#apply-shared-cue"),
   clearSharedCue: document.querySelector("#clear-shared-cue"),
   sharedCueState: document.querySelector("#shared-cue-state"),
@@ -133,6 +134,7 @@ const elements = {
   recallScene: document.querySelector("#recall-scene"),
   scenePreviewSummary: document.querySelector("#scene-preview-summary"),
   scenePreviewList: document.querySelector("#scene-preview-list"),
+  scenePreviewTable: document.querySelector("#scene-preview-table"),
   recallSafePanel: document.querySelector("#recall-safe-panel"),
   recallSafeCount: document.querySelector("#recall-safe-count"),
   recallSafeFilter: document.querySelector("#recall-safe-filter"),
@@ -141,6 +143,7 @@ const elements = {
   statusLogFilter: document.querySelector("#status-log-filter"),
   clearEventLog: document.querySelector("#clear-event-log"),
   recorderState: document.querySelector("#recorder-state"),
+  recorderConsole: document.querySelector("#recorder-console"),
   recorderDuration: document.querySelector("#recorder-duration"),
   recorderTrackCount: document.querySelector("#recorder-track-count"),
   recorderQueue: document.querySelector("#recorder-queue"),
@@ -278,8 +281,8 @@ function showNotice(message, error = false) {
 function setConnection(connected) {
   if (snapshot) renderTxAssignments(snapshot);
   if (snapshot) renderTxMix(snapshot, settingsSnapshot?.bots ?? [], connected);
-  elements.controlState.textContent = connected ? "システム: 正常" : "システム: 再接続中";
-  elements.controlState.className = `status ${connected ? "ready" : "warning"}`;
+  elements.controlState.textContent = connected ? "正常" : "再接続中";
+  elements.controlState.className = connected ? "ready" : "warning";
 }
 
 function expireDesktopSession() {
@@ -290,7 +293,7 @@ function expireDesktopSession() {
     return;
   }
   elements.sessionExpired.hidden = false;
-  elements.controlState.textContent = "システム: 再読み込みが必要です";
+  elements.controlState.textContent = "再読み込みが必要です";
 }
 
 function scheduleReconnect() {
@@ -1132,11 +1135,17 @@ function renderSharedCue(current) {
     const occupied = selectedOutputConflict(current, output, width === 2 ? "DUAL_MONO" : "MONO", { monitor: true });
     return { value: String(output), label: `OUT ${output + 1}${width === 2 ? `/${output + 2}` : ""}${occupied.length ? " · 使用中" : ""}`, disabled: occupied.length > 0 };
   });
-  syncControlSelect(elements.sharedCueChannel, [{ value: "", label: "空き出力を選択" }, ...options]);
+  const channel = elements.sharedCueChannel;
+  const held = channel.value;
+  syncControlSelect(channel, [{ value: "", label: "空き出力を選択" }, ...options]);
+  if (held && !options.some(option => option.value === held && !option.disabled)) {
+    channel.value = "";
+    elements.sharedCueNotice.textContent = "使える出力Chを選び直してください。";
+  }
   const locked = current.state !== "SETUP" || (current.discord?.txStems ?? []).some(stem => stem.active);
-  elements.sharedCueChannel.disabled = locked || !ready || independent;
-  elements.sharedCueMode.disabled = elements.sharedCueChannel.disabled;
-  elements.applySharedCue.disabled = elements.sharedCueChannel.disabled || elements.sharedCueChannel.value === "" || Boolean(options.find(option => option.value === elements.sharedCueChannel.value)?.disabled);
+  channel.disabled = locked || !ready || independent;
+  elements.sharedCueMode.disabled = channel.disabled;
+  elements.applySharedCue.disabled = channel.disabled || channel.value === "";
   elements.clearSharedCue.disabled = locked || !current.monitorOutput;
   const assigned = current.monitorOutput;
   elements.sharedCueState.textContent = assigned ? `共有Cue：${main?.selectedDeviceName ?? "Main"} · ${main?.selectedHostApi ?? ""} · OUT ${assigned.leftOutput + 1}${assigned.mode === "DUAL_MONO" ? `/${assigned.leftOutput + 2}` : ""}`
@@ -1672,9 +1681,9 @@ function meterPercent(value) {
   return Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
 }
 
-function meterLabel(value) {
+function meterLabel(value, unit = "dB") {
   const db = meterDb(value);
-  return Number.isFinite(db) ? `${db.toFixed(1)} dB` : "−∞";
+  return Number.isFinite(db) ? `${db.toFixed(1)} ${unit}` : unit === "dBFS" ? "−∞ dBFS" : "−∞";
 }
 
 function interpolateCurve(value, valueIndex, resultIndex) {
@@ -1700,10 +1709,10 @@ function clampDb(value) {
   return Math.max(-90, Math.min(12, Number(value)));
 }
 
-function updateMeter(fill, output, meter, vertical = false) {
+function updateMeter(fill, output, meter, vertical = false, unit = "dB") {
   const peak = meter?.peak ?? 0;
   fill.style[vertical ? "height" : "width"] = `${meterPercent(peak)}%`;
-  if (output) output.textContent = meterLabel(peak);
+  if (output) output.textContent = meterLabel(peak, unit);
   const track = fill.parentElement;
   if (!track) return;
   let rms = track.querySelector(".meter-rms"), hold = track.querySelector(".meter-peak-hold");
@@ -1716,7 +1725,11 @@ function updateMeter(fill, output, meter, vertical = false) {
   hold.style[vertical ? "bottom" : "left"] = `${Math.min(99, Number(track.dataset.heldPeak))}%`;
   hold.classList.toggle("vertical", vertical);
   track.classList.toggle("clipping", peak >= 0.999);
-  track.title = `Peak ${meterLabel(peak)} · RMS ${meterLabel(meter?.rms ?? 0)}${peak >= 0.999 ? " · CLIP" : ""}`;
+  track.title = `Peak ${meterLabel(peak, unit)} · RMS ${meterLabel(meter?.rms ?? 0, unit)}${peak >= 0.999 ? " · CLIP" : ""}`;
+  if (unit === "dBFS") {
+    track.setAttribute("aria-valuenow", String(Math.max(-60, Math.min(0, meterDb(peak)))));
+    track.setAttribute("aria-valuetext", track.title);
+  }
 }
 
 function pickPrimaryBot(currentSnapshot) {
@@ -1875,7 +1888,8 @@ function syncFader(key, input, numberInput, serverValue) {
 }
 
 function bindFader(input, numberInput, keyFactory, commandFactory) {
-  let numberStartValue = input.value;
+  let startPosition = input.value;
+  let startNumber = numberInput.value;
   const activateFader = () => activeFaders.add(keyFactory());
   const finishFader = () => {
     const key = keyFactory();
@@ -1885,7 +1899,8 @@ function bindFader(input, numberInput, keyFactory, commandFactory) {
     queueFaderCommand(key, faderPositionToDb(Number(input.value)), commandFactory, true);
   };
   const activateNumber = () => {
-    numberStartValue = input.value;
+    startPosition = input.value;
+    startNumber = numberInput.value;
     activeFaders.add(keyFactory());
     numberInput.select();
   };
@@ -1896,8 +1911,8 @@ function bindFader(input, numberInput, keyFactory, commandFactory) {
     const numeric = raw === "" ? Number.NaN : Number(raw);
     if (!Number.isFinite(numeric)) {
       activeFaders.delete(key);
-      input.value = numberStartValue;
-      numberInput.value = formatDb(faderPositionToDb(Number(numberStartValue)));
+      input.value = startPosition;
+      numberInput.value = startNumber;
       showNotice("レベルは -90.0〜+12.0 dB の数値で入力してください", true);
       return;
     }
@@ -2174,6 +2189,8 @@ function createMasterStrip(bus) {
     label: node.querySelector(".vc-master-label"),
     scope: node.querySelector(".vc-master-scope"),
     meter: node.querySelector(".vc-master-meter span"),
+    peak: node.querySelector(".vc-master-peak"),
+    signal: node.querySelector(".vc-master-signal"),
     fader: node.querySelector(".vc-master-fader"),
     number: node.querySelector(".vc-master-number"),
     cue: node.querySelector(".vc-master-cue"),
@@ -2182,6 +2199,19 @@ function createMasterStrip(bus) {
     limiter: node.querySelector('.bus-limiter'), limiterGr: node.querySelector('.bus-limiter-gr'),
   };
   node.dataset.busId = bus.id;
+  for (const [selector, ticks, position] of [
+    [".vc-master-meter-scale", [0, -6, -12, -24, -40, -60], db => -db / 60],
+    [".vc-master-fader-scale", [12, 0, -10, -20, -40, -90], db => 1 - dbToFaderPosition(db) / 1000],
+  ]) {
+    const scale = node.querySelector(selector);
+    for (const db of ticks) {
+      const tick = document.createElement("span");
+      tick.style.top = `${position(db) * 100}%`;
+      tick.textContent = db > 0 ? `+${db}` : String(db).replace("-", "−");
+      if (selector === ".vc-master-fader-scale" && db === 0) tick.className = "unity";
+      scale.append(tick);
+    }
+  }
   refs.comp.addEventListener('change', () => sendCommand({ type: 'SET_BUS_COMPRESSOR_PRESET', busId: node.dataset.busId, preset: refs.comp.value }));
   refs.limiter.addEventListener('click', () => {
     const live = snapshot?.buses.find(source => source.id === node.dataset.busId);
@@ -2207,12 +2237,21 @@ function createMasterStrip(bus) {
     const liveBus = snapshot?.buses.find((candidate) => candidate.id === node.dataset.busId);
     if (liveBus) sendCommand({ type: "SET_PFL", sourceId: snapshot?.monitorSourceId === liveBus.id ? null : liveBus.id });
   });
+  const faderKey = () => `master:${node.dataset.busId}`;
+  const masterCommand = (db) => ({ type: "SET_BUS_MASTER", busId: node.dataset.busId, db });
   bindFader(
     refs.fader,
     refs.number,
-    () => `master:${node.dataset.busId}`,
-    (db) => ({ type: "SET_BUS_MASTER", busId: node.dataset.busId, db }),
+    faderKey,
+    masterCommand,
   );
+  refs.fader.addEventListener("input", () => refs.fader.setAttribute("aria-valuetext", `${refs.number.value} dB`));
+  node.querySelector(".vc-master-reset").addEventListener("click", () => {
+    refs.fader.value = String(dbToFaderPosition(0));
+    refs.number.value = formatDb(0);
+    refs.fader.setAttribute("aria-valuetext", "0.0 dB");
+    queueFaderCommand(faderKey(), 0, masterCommand, true);
+  });
   masterRefs.set(bus.id, refs);
   elements.masterList.append(node);
   return refs;
@@ -2247,20 +2286,25 @@ function renderMasters(currentSnapshot) {
     refs.scope.textContent = bus.selector ? "SELECTOR" : bus.groupSourceIds != null ? "GROUP" : bot ? bus.label : "VC Bus";
     refs.scope.title = refs.scope.textContent;
     refs.fader.setAttribute("aria-label", `${bus.label} Master fader`);
-    refs.number.setAttribute("aria-label", `${bus.label} Master level numeric input`);
+    refs.number.setAttribute("aria-label", `${bus.label} Master level (dB)`);
     const busOn = !bus.mute;
-    refs.mute.textContent = busOn ? "MASTER ON" : "MASTER MUTED";
+    refs.mute.textContent = "MUTE";
     refs.mute.classList.toggle("on", busOn);
     refs.mute.classList.toggle("off", !busOn);
-    refs.mute.setAttribute("aria-pressed", String(busOn));
-    refs.mute.setAttribute("aria-label", `${bus.label} MASTER ${busOn ? "ON" : "MUTED"}`);
+    refs.mute.setAttribute("aria-pressed", String(bus.mute));
+    refs.mute.setAttribute("aria-label", `${bus.label} MASTER MUTE`);
     const cueActive = currentSnapshot.monitorSourceId === bus.id;
     refs.cue.disabled = !physicalMonitorReady(currentSnapshot);
     refs.cue.classList.toggle("active", cueActive);
     refs.cue.setAttribute("aria-pressed", String(cueActive));
     refs.cue.setAttribute("aria-label", `${bus.label} CUE`);
-    updateMeter(refs.meter, null, bus.meter);
+    updateMeter(refs.meter, refs.peak, bus.meter, true, "dBFS");
+    const clipping = (bus.meter?.peak ?? 0) >= 0.999;
+    refs.signal.hidden = !bus.mute && !clipping;
+    refs.signal.textContent = bus.mute ? "MUTE" : "CLIP";
+    refs.signal.classList.toggle("clipping", clipping && !bus.mute);
     syncFader(`master:${bus.id}`, refs.fader, refs.number, bus.masterDb);
+    refs.fader.setAttribute("aria-valuetext", `${refs.number.value} dB`);
   }
 }
 
@@ -2268,12 +2312,12 @@ function renderOutputGuard(currentSnapshot) {
   const output = currentSnapshot.output;
   const selected = output?.devices?.find((device) => device.id === output.selectedDeviceId);
   const isMock = selected?.backend === "mock";
-  const physicalOpen = Boolean(output?.selectedDeviceId && !isMock) || Boolean((output?.activeChannelCount ?? 0) > 0 && !isMock);
-  elements.outputGuard.className = `status ${output?.state === "FAULT" ? "danger" : physicalOpen ? "ready" : "safe"}`;
-  if (output?.state === "FAULT") elements.outputGuard.textContent = "出力: 障害";
-  else if (physicalOpen) elements.outputGuard.textContent = "出力: ON";
-  else if (isMock) elements.outputGuard.textContent = "出力: テスト";
-  else elements.outputGuard.textContent = "出力: OFF";
+  const physicalOpen = output?.state === "READY" && selected?.backend === "portaudio";
+  elements.outputGuard.className = output?.state === "FAULT" ? "danger" : physicalOpen ? "ready" : "warning";
+  if (output?.state === "FAULT") elements.outputGuard.textContent = "障害";
+  else if (physicalOpen) elements.outputGuard.textContent = "ON";
+  else if (isMock) elements.outputGuard.textContent = "テスト";
+  else elements.outputGuard.textContent = "OFF";
 }
 
 function renderReceiverOwners(currentSnapshot) {
@@ -2281,9 +2325,9 @@ function renderReceiverOwners(currentSnapshot) {
   const activeCount = groups.filter((group) => group.status === "ACTIVE").length;
   const failedCount = groups.length - activeCount;
   elements.receiverGuard.textContent = groups.length
-    ? failedCount ? `受信: ${failedCount} VC停止` : `受信: ${activeCount} VC正常`
-    : "受信: 設定なし";
-  elements.receiverGuard.className = `status ${groups.length ? failedCount ? "danger" : "safe" : "warning"}`;
+    ? failedCount ? `${failedCount} VC停止` : `${activeCount} VC正常`
+    : "設定なし";
+  elements.receiverGuard.className = groups.length ? failedCount ? "danger" : "safe" : "warning";
 
   const signature = JSON.stringify({ appState: currentSnapshot.state, groups });
   if (signature === receiverOwnerSignature) return;
@@ -2403,7 +2447,6 @@ function renderScenes(currentSnapshot) {
   }
   const currentScene = scenes.find((scene) => scene.id === currentSnapshot.currentSceneId);
   elements.sceneCurrent.textContent = currentScene?.name ?? "NO SCENE";
-  elements.sceneCurrent.className = `session-state ${currentScene ? "safe" : ""}`;
 
   const optionsSignature = scenes.map((scene) => `${scene.id}:${scene.name}:${scene.createdAt}`).join("|");
   if (optionsSignature !== sceneOptionsSignature) {
@@ -2431,7 +2474,7 @@ function renderScenes(currentSnapshot) {
 
   const applyCount = changes.filter((change) => !change.locked && !change.recallSafe).length;
   const protectedCount = changes.length - applyCount;
-  elements.scenePreviewSummary.textContent = !selectedScene
+  let previewSummary = !selectedScene
     ? "Sceneを選んで変更を確認してください"
     : !previewMatches
       ? `${selectedScene.name}の変更を確認してください`
@@ -2439,7 +2482,7 @@ function renderScenes(currentSnapshot) {
         ? `適用 ${applyCount}件 / 保護・ロック ${protectedCount}件`
         : "現在値と同じです。変更はありません";
   if (previewMatches && excludedParticipants.length) {
-    elements.scenePreviewSummary.textContent += " / 対象外 " + excludedParticipants.length + "人";
+    previewSummary += " / 対象外 " + excludedParticipants.length + "人";
   }
 
   const nextPreviewSignature = JSON.stringify({
@@ -2450,41 +2493,29 @@ function renderScenes(currentSnapshot) {
   });
   if (nextPreviewSignature === scenePreviewSignature) return;
   scenePreviewSignature = nextPreviewSignature;
-  const rows = changes.map((change) => {
-    const row = document.createElement("article");
-    row.className = "scene-change";
-    const label = document.createElement("strong");
-    label.textContent = change.label;
-    label.title = change.parameter;
-    const values = document.createElement("span");
-    values.textContent = `${formatSceneValue(change.from, change.parameter)} → ${formatSceneValue(change.to, change.parameter)}`;
-    const result = document.createElement("b");
-    result.className = change.locked ? "locked" : change.recallSafe ? "safe" : "apply";
-    result.textContent = change.locked ? "SAFETY LOCK" : change.recallSafe ? "RECALL SAFE" : "APPLY";
-    row.append(label, values, result);
+  if (elements.scenePreviewSummary.textContent !== previewSummary) elements.scenePreviewSummary.textContent = previewSummary;
+  const changeRow = (label, values, result, tone) => {
+    const row = document.createElement("tr");
+    const item = document.createElement("th");
+    item.scope = "row";
+    item.textContent = label;
+    const comparison = document.createElement("td");
+    comparison.textContent = values;
+    const outcome = document.createElement("td");
+    outcome.className = tone;
+    outcome.textContent = result;
+    row.append(item, comparison, outcome);
     return row;
-  });
-  rows.push(...excludedParticipants.map((name) => {
-    const row = document.createElement("article");
-    row.className = "scene-change";
-    const label = document.createElement("strong");
-    label.textContent = name;
-    const values = document.createElement("span");
-    values.textContent = "Scene保存後に参加";
-    const result = document.createElement("b");
-    result.className = "excluded";
-    result.textContent = "対象外";
-    row.append(label, values, result);
-    return row;
-  }));
-  if (!rows.length) {
-    const empty = document.createElement("p");
-    empty.className = "session-empty";
-    empty.textContent = previewMatches ? "変更なし" : "プレビューなし";
-    rows.push(empty);
-  }
-  while (elements.scenePreviewList.firstChild) elements.scenePreviewList.firstChild.remove();
-  elements.scenePreviewList.append(...rows);
+  };
+  const rows = changes.map(change => changeRow(
+    change.label,
+    `${formatSceneValue(change.from, change.parameter)} → ${formatSceneValue(change.to, change.parameter)}`,
+    change.locked ? "SAFETY LOCK" : change.recallSafe ? "RECALL SAFE" : "APPLY",
+    change.locked ? "locked" : change.recallSafe ? "safe" : "apply",
+  ));
+  rows.push(...excludedParticipants.map(name => changeRow(name, "Scene保存後に参加", "対象外", "excluded")));
+  elements.scenePreviewList.replaceChildren(...rows);
+  elements.scenePreviewTable.hidden = rows.length === 0;
 }
 
 function renderRecallSafe(currentSnapshot) {
@@ -2647,10 +2678,12 @@ function renderRecordingTargets(currentSnapshot, busy) {
 function renderRecorder(currentSnapshot) {
   const recorder = currentSnapshot.recorder;
   if (!recorder) {
-    elements.recorderState.textContent = "UNAVAILABLE";
-    elements.recorderState.className = "session-state warning";
+    if (elements.recorderState.textContent !== "利用不可") elements.recorderState.textContent = "利用不可";
+    elements.recorderConsole.dataset.state = "UNAVAILABLE";
     elements.startRecording.disabled = true;
     elements.stopRecording.disabled = true;
+    elements.startRecording.hidden = false;
+    elements.stopRecording.hidden = true;
     return;
   }
 
@@ -2669,8 +2702,9 @@ function renderRecorder(currentSnapshot) {
   lastRecorderState = recorder.state;
   recorderSessionStartedAt = recorder.startedAt;
 
-  elements.recorderState.textContent = ({ IDLE: "待機", RECORDING: "録音中", STOPPING: "保存中", FAULT: "FAULT" })[recorder.state] ?? recorder.state;
-  elements.recorderState.className = `session-state ${recorder.state === "RECORDING" ? "recording" : recorder.state === "FAULT" ? "danger" : "safe"}`;
+  const stateLabel = ({ IDLE: "待機", RECORDING: "録音中", STOPPING: "保存中", FAULT: "障害" })[recorder.state] ?? recorder.state;
+  if (elements.recorderState.textContent !== stateLabel) elements.recorderState.textContent = stateLabel;
+  elements.recorderConsole.dataset.state = recorder.state;
   elements.recorderDuration.textContent = formatDuration(recorder.durationSeconds);
   elements.recorderTrackCount.textContent = String(recorder.tracks.length);
   elements.recorderQueue.textContent = String(recorder.droppedBlocks);
@@ -2678,8 +2712,18 @@ function renderRecorder(currentSnapshot) {
   elements.recorderFolder.textContent = recorder.folder;
   elements.recorderMessage.textContent = recorder.message ?? "";
   elements.recorderMessage.hidden = !recorder.message;
+  const previousFocus = document.activeElement;
+  elements.startRecording.hidden = busy;
+  elements.stopRecording.hidden = !busy;
   elements.stopRecording.disabled = recorder.state !== "RECORDING";
   renderRecordingTargets(currentSnapshot, busy);
+  if (previousFocus === elements.startRecording && !elements.stopRecording.disabled) {
+    elements.stopRecording.focus();
+  } else if (previousFocus === elements.stopRecording && elements.stopRecording.disabled) {
+    (elements.startRecording.hidden || elements.startRecording.disabled ? elements.recorderState : elements.startRecording).focus();
+  } else if (previousFocus === elements.recorderState && !elements.startRecording.disabled) {
+    elements.startRecording.focus();
+  }
   renderRecorderTracks(recorder.tracks);
 }
 
@@ -3267,7 +3311,10 @@ elements.applyGroupBus.addEventListener("click", applyGroupBus);
 elements.removeGroupBus.addEventListener("click", () => {
   if (snapshot && !["ON_AIR", "FAULT"].includes(snapshot.state) && elements.groupBusSelect.value && confirm("グループを削除しますか？元のVCは残ります。")) sendCommand({ type: "REMOVE_VC_BUS", busId: elements.groupBusSelect.value, confirmed: true });
 });
-elements.sharedCueChannel.addEventListener("change", () => { if (snapshot) renderSharedCue(snapshot); });
+elements.sharedCueChannel.addEventListener("change", () => {
+  if (elements.sharedCueChannel.value) elements.sharedCueNotice.textContent = "";
+  if (snapshot) renderSharedCue(snapshot);
+});
 elements.applySharedCue.addEventListener("click", applySharedCue);
 elements.clearSharedCue.addEventListener("click", () => {
   if (snapshot?.state === "SETUP" && !elements.clearSharedCue.disabled && confirm("Main内のCue割当を解除しますか？")) sendCommand({ type: "SET_MONITOR_OUTPUT", output: null });

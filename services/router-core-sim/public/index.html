@@ -22,13 +22,17 @@
       <div class="top-status" aria-label="現在の安全状態">
         <span id="lan-access-badge" class="status warning lan-access-badge" hidden>LAN公開中（認証なし）</span>
         <span id="lan-control-badge" class="status warning" hidden data-local-only>別PC操作: LAN待ち受け中</span>
-        <span id="control-state" class="status waiting">システム: 接続中</span>
-        <span id="receiver-guard" class="status warning">受信: 確認中</span>
-        <span id="output-guard" class="status safe">出力: 確認中</span>
-        <button id="application-control" class="status safety-control warning" type="button">設定ロック: 確認中</button>
-        <button id="emergency-state" class="status safety-control emergency" type="button">緊急停止</button>
-        <button id="external-control-stop" class="status safety-control warning" type="button" data-local-only>外部操作を止める</button>
-        <span id="external-control-status" class="status" data-local-only>外部操作: 確認中</span>
+        <dl class="signal-grid">
+          <div><dt>システム</dt><dd id="control-state" class="waiting">接続中</dd></div>
+          <div><dt>受信</dt><dd id="receiver-guard" class="warning">確認中</dd></div>
+          <div><dt>出力</dt><dd id="output-guard" class="waiting">確認中</dd></div>
+          <div data-local-only><dt>外部操作</dt><dd id="external-control-status" class="waiting">確認中</dd></div>
+        </dl>
+        <div class="safety-actions">
+          <button id="application-control" class="status safety-control warning" type="button">設定ロック: 確認中</button>
+          <button id="external-control-stop" class="status safety-control warning" type="button" data-local-only>外部操作を止める</button>
+          <button id="emergency-state" class="status safety-control emergency" type="button">緊急停止</button>
+        </div>
       </div>
     </header>
 
@@ -109,11 +113,17 @@
               <div>
                 <h3 id="recorder-title">RECORDER</h3>
               </div>
-              <span id="recorder-state" class="session-state">IDLE</span>
             </header>
 
+            <div id="recorder-console" class="recorder-console">
+              <div>
+                <div class="recorder-clock-label"><strong id="recorder-state" role="status" tabindex="-1">待機</strong><span>録音時間</span></div>
+                <strong id="recorder-duration">00:00:00</strong>
+              </div>
+              <button id="start-recording" class="primary-action" type="button" disabled>録音を開始</button>
+              <button id="stop-recording" class="danger-action" type="button" hidden disabled>録音を停止</button>
+            </div>
             <div class="recorder-metrics">
-              <div><span>録音時間</span><strong id="recorder-duration">00:00:00</strong></div>
               <div><span>TRACKS</span><strong id="recorder-track-count">0</strong></div>
               <div><span>DROPPED</span><strong id="recorder-queue">0</strong></div>
               <div><span>空き容量</span><strong id="recorder-disk-free">—</strong></div>
@@ -145,10 +155,6 @@
                   </fieldset>
                 </details>
               </div>
-              <div class="recorder-actions">
-                <button id="start-recording" class="primary-action" type="button">録音を開始</button>
-                <button id="stop-recording" class="danger-action" type="button" disabled>録音を停止</button>
-              </div>
             </div>
 
             <div class="recorder-location">
@@ -167,8 +173,8 @@
               <div>
                 <h3 id="scene-title">SCENE</h3>
               </div>
-              <span id="scene-current" class="session-state" aria-label="現在のScene">NO SCENE</span>
             </header>
+            <div class="scene-current"><span>現在のScene</span><strong id="scene-current">NO SCENE</strong></div>
             <div class="scene-select-row">
               <label>
                 <span>保存済みScene</span>
@@ -177,10 +183,13 @@
               <button id="preview-scene" type="button" disabled>変更を確認</button>
             </div>
             <div class="scene-preview-heading">
-              <strong id="scene-preview-summary">Sceneを選んで変更を確認してください</strong>
-              <button id="recall-scene" class="primary-action" type="button" disabled>適用</button>
+              <strong id="scene-preview-summary" role="status">Sceneを選んで変更を確認してください</strong>
             </div>
-            <div id="scene-preview-list" class="scene-preview-list"></div>
+            <table id="scene-preview-table" class="scene-preview-table" aria-label="Sceneの変更内容" hidden>
+              <thead><tr><th scope="col">項目</th><th scope="col">現在 → 選択中</th><th scope="col">適用結果</th></tr></thead>
+              <tbody id="scene-preview-list"></tbody>
+            </table>
+            <div class="scene-apply-actions"><button id="recall-scene" class="primary-action" type="button" disabled>適用</button></div>
             <details id="scene-save-details" class="session-details">
               <summary>現在のMIXを新しいSceneに保存</summary>
               <div class="scene-save-row">
@@ -404,12 +413,17 @@
                   <button id="close-io-cue-output" class="danger-action" type="button">停止</button>
                 </div>
                 <p id="io-cue-output-detail" class="io-detail">独立Cue出力は閉じています。</p>
-                <fieldset><legend>Mainと同じ機器でCUE（ASIO / WASAPI）</legend>
-                  <label>出力ch<select id="shared-cue-channel"></select></label>
-                  <label>出力形式<select id="shared-cue-mode"><option value="DUAL_MONO">2ch（同じ音をL/Rへ）</option><option value="MONO">1ch</option></select></label>
-                  <div class="io-actions"><button id="apply-shared-cue" type="button">Mainの空きchをCueに使う</button><button id="clear-shared-cue" type="button">共有Cueを解除</button></div>
-                  <output id="shared-cue-state">未割当</output>
-                </fieldset>
+                <details class="shared-cue">
+                  <summary>Mainと同じ機器でCUE（ASIO / WASAPI）</summary>
+                  <div class="shared-cue-fields">
+                    <label>出力形式<select id="shared-cue-mode"><option value="DUAL_MONO">2ch（同じ音をL/Rへ）</option><option value="MONO">1ch</option></select></label>
+                    <label>出力Ch<select id="shared-cue-channel" aria-describedby="shared-cue-notice"></select></label>
+                  </div>
+                  <p id="shared-cue-notice" role="status"></p>
+                  <div class="io-actions"><button id="apply-shared-cue" class="primary-action" type="button">Mainの空きchをCueに使う</button><button id="clear-shared-cue" type="button">共有Cueを解除</button></div>
+                  <p class="io-detail">SETUP中・TX停止中に割当を確定します。再起動後は再設定が必要です。</p>
+                </details>
+                <output id="shared-cue-state" class="io-detail">共有Cue：未割当</output>
               </section>
 
               <section class="io-card io-input" aria-labelledby="input-title">
@@ -518,19 +532,31 @@
     <div id="notice" class="notice" role="status" aria-live="polite"></div>
 
     <template id="vc-master-template">
-      <section class="vc-master-strip">
+      <section class="vc-master-strip vc-bus-master">
         <header><strong class="vc-master-label"></strong><small class="vc-master-scope"></small></header>
-        <small class="vc-master-meter-label">OUT · MASTER後</small>
-        <div class="vc-master-meter" aria-label="VC Bus post-master output meter"><span></span></div>
-        <input class="vc-master-fader" type="range" min="0" max="1000" step="1" value="780" aria-label="VC Bus Master fader" />
-        <label class="level-number">
-          <span class="visually-hidden">VC Master level</span>
-          <input class="vc-master-number" type="number" min="-90" max="12" step="0.1" value="0.0" aria-label="VC Bus Master level numeric input" />
-          <span aria-hidden="true">dB</span>
-        </label>
+        <div class="vc-master-controls">
+          <div class="vc-master-axis-labels"><small>OUT · MASTER後</small><span class="vc-master-signal" hidden>CLIP</span></div>
+          <span class="vc-master-peak" aria-hidden="true">−∞ dBFS</span>
+          <small class="vc-master-gain-label" aria-hidden="true">GAIN · dB</small>
+          <div class="vc-master-meter-field">
+            <div class="vc-master-meter" role="meter" aria-label="VC Bus post-master output peak (dBFS)" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><span></span></div>
+            <div class="vc-master-meter-scale" aria-hidden="true"></div>
+          </div>
+          <div class="vc-master-fader-field">
+            <input class="vc-master-fader" type="range" min="0" max="1000" step="1" value="780" aria-label="VC Bus Master fader" aria-orientation="vertical" />
+            <div class="vc-master-fader-scale" aria-hidden="true"></div>
+          </div>
+          <div class="vc-master-level">
+            <button class="vc-master-reset" type="button" aria-label="MASTERを0 dBに戻す">0 に戻す</button>
+            <label class="level-number">
+              <input class="vc-master-number" type="number" min="-90" max="12" step="0.1" inputmode="decimal" value="0.0" aria-label="VC Bus Master level (dB)" />
+              <span aria-hidden="true">dB</span>
+            </label>
+          </div>
+        </div>
         <div class="vc-master-actions">
           <button class="vc-master-cue cue-toggle" type="button" aria-pressed="false" title="CUE（PFL）はMASTER前">CUE</button>
-          <button class="vc-master-mute channel-toggle" type="button" aria-pressed="true">MASTER ON</button>
+          <button class="vc-master-mute channel-toggle" type="button" aria-pressed="false">MUTE</button>
         </div>
         <div class="bus-dsp-controls"><label>COMP<select class="bus-comp-preset" aria-label="COMPプリセット"><option value="OFF">OFF</option><option value="WEAK">弱</option><option value="MEDIUM">中</option><option value="STRONG">強</option><option value="CUSTOM" disabled>カスタム</option></select></label><small class="bus-comp-gr">COMP GR 0.0 dB</small><button class="bus-limiter" type="button">LIMITER ON</button><small class="bus-limiter-gr">LIMITER GR 0.0 dB</small></div>
       </section>

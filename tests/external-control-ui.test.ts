@@ -37,7 +37,8 @@ test("desktop external UI displays token once, manages individual B grants and r
   runInNewContext(script + "\nmountExternalControl(true);", context);
   const flush = () => new Promise(resolve => setImmediate(resolve)); await flush();
   assert.match($("external-control-status").textContent, /接続中 1 台/);
-  assert.equal($("external-control-setup-status").textContent, $("external-control-status").textContent);
+  assert.match($("external-control-setup-status").textContent, /接続中 1 台 \(<img>\)$/);
+  assert.doesNotMatch($("external-control-status").textContent, /<img>/);
   const row = $("external-control-devices").children[0]; assert.equal(row.children[0].children[0].textContent.includes("<img onerror=alert(1)>"), true);
   const details = row.children[1]; assert.equal(details.open, false);
   assert.equal(details.children[0].textContent, "段階Bの許可（操作ごとに確認が必要）");
@@ -54,7 +55,7 @@ test("desktop external UI displays token once, manages individual B grants and r
   assert.deepEqual(permissions, []);
   $("external-control-enable").emit("click"); await flush(); assert.ok(requests.some(r => r.input.action === "enable"));
   assert.match($("external-control-status").textContent, /有効 \/ 接続中 1 台/);
-  assert.equal($("external-control-setup-status").textContent, $("external-control-status").textContent);
+  assert.match($("external-control-setup-status").textContent, /有効 \/ 接続中 1 台 \(<img>\)$/);
   $("external-control-port").value = "4180"; $("external-control-port-form").emit("submit"); await flush();
   assert.ok(requests.some(r => r.input.action === "port" && r.input.port === 4180));
   $("external-control-name").value = "Device"; $("external-control-register").emit("submit"); await flush();
@@ -69,7 +70,7 @@ test("desktop external UI displays token once, manages individual B grants and r
   assert.ok($("external-control-devices").children[0].children[1].children[2].children.slice(1).every((label: any) => label.children[0].disabled));
   $("external-control-stop").emit("click"); await flush(); assert.ok(requests.some(r => r.input.action === "stop"));
   assert.match($("external-control-status").textContent, /停止済み（保存に失敗）/);
-  assert.equal($("external-control-setup-status").textContent, $("external-control-status").textContent);
+  assert.match($("external-control-setup-status").textContent, /停止済み（保存に失敗）/);
   state = "SETUP"; timers.at(-1)!(); await flush();
   const revoke = $("external-control-devices").children[0].children[0].children[3];
   assert.equal(revoke.textContent, "取り消し"); assert.equal(revoke.className, "danger-action"); revoke.emit("click"); await flush();
@@ -77,11 +78,11 @@ test("desktop external UI displays token once, manages individual B grants and r
   const remove = $("external-control-devices").children[0].children[0].children[1]; assert.equal(remove.textContent, "削除"); assert.equal(remove.disabled, false);
   remove.emit("click"); await flush(); assert.ok(requests.some(r => r.input.action === "delete" && r.input.deviceId === "fake-id"));
   statusFails = true; timers.at(-1)!(); await flush();
-  assert.equal($("external-control-status").textContent, "外部操作: 接続を確認してください");
-  assert.equal($("external-control-setup-status").textContent, $("external-control-status").textContent);
+  assert.equal($("external-control-status").textContent, "接続を確認してください");
+  assert.equal($("external-control-setup-status").textContent, "外部操作: 接続を確認してください");
   statusFails = false; timers.at(-1)!(); await flush();
   assert.match($("external-control-status").textContent, /接続中 1 台/);
-  assert.equal($("external-control-setup-status").textContent, $("external-control-status").textContent);
+  assert.match($("external-control-setup-status").textContent, /接続中 1 台 \(<img>\)$/);
 });
 
 test("remote desktop does not request external management or mount token controls", () => {

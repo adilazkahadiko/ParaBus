@@ -248,7 +248,7 @@ test("desktop operator surface separates MIX, ROUTE, STATUS, SESSION and Bot / I
   assert.match(script, /renderParticipants\(currentSnapshot, bot, showAll\);\s*renderMasters\(currentSnapshot\);/);
   assert.match(script, /type: "SET_BUS_MASTER", busId: node\.dataset\.busId, db/);
   assert.match(script, /type: "SET_BUS_MUTE", busId: liveBus\.id, mute: !liveBus\.mute/);
-  assert.match(script, /updateMeter\(refs\.meter, null, bus\.meter\)/);
+  assert.match(script, /updateMeter\(refs\.meter, refs\.peak, bus\.meter, true, "dBFS"\)/);
   assert.match(script, /refs\.label\.textContent = bot\?\.label \?\? bus\.label/);
   assert.match(script, /refs\.scope\.textContent = bus\.selector \? "SELECTOR" : bus\.groupSourceIds != null \? "GROUP" : bot \? bus\.label : "VC Bus"/);
   assert.doesNotMatch(html, />\s*(DIRECT|TABLET|TRAY)\s*</i);
@@ -557,13 +557,14 @@ test("recording checkboxes survive meter updates, freeze while busy, and never s
     checked = false;
     disabled = false;
     hidden = false;
+    dataset: Record<string, string> = {};
     append(...nodes: Element[]) { for (const node of nodes) { node.parent = this; this.children.push(node); } }
     remove() { if (this.parent) this.parent.children = this.parent.children.filter((node) => node !== this); }
     addEventListener(type: string, listener: () => void) { this.listeners[type] = listener; }
     querySelector() { return this.children.find((node) => node.className === "session-empty"); }
     querySelectorAll() { return []; }
   }
-  const elements = Object.fromEntries(["recorderTargets", "recorderOutputs", "recorderBuses", "recorderUsers", "recorderOutputsCount", "recorderBusesCount", "recorderUsersCount", "recorderSelectionSummary", "recorderState", "recorderDuration", "recorderTrackCount", "recorderQueue", "recorderDiskFree", "recorderFolder", "recorderMessage", "startRecording", "stopRecording"].map((id) => [id, new Element()]));
+  const elements = Object.fromEntries(["recorderTargets", "recorderOutputs", "recorderBuses", "recorderUsers", "recorderOutputsCount", "recorderBusesCount", "recorderUsersCount", "recorderSelectionSummary", "recorderState", "recorderConsole", "recorderDuration", "recorderTrackCount", "recorderQueue", "recorderDiskFree", "recorderFolder", "recorderMessage", "startRecording", "stopRecording"].map((id) => [id, new Element()]));
   const snapshot = {
     output: { activeChannelCount: 4 }, buses: [
       { id: "b1", label: "vc", linkedDiscordGuildId: "guild-1", linkedDiscordVoiceChannelId: "vc-1" },
@@ -902,8 +903,8 @@ test("desktop MIX reuses guarded Application and Emergency controls while physic
   assert.match(script, /output\?\.selectedDeviceId/);
   assert.match(script, /output\?\.activeChannelCount/);
   assert.match(script, /currentSnapshot\.emergencyMuted/);
-  assert.match(html, /出力: 確認中/);
-  assert.match(script, /output\?\.state === "FAULT" \? "danger" : physicalOpen \? "ready" : "safe"/);
+  assert.match(html, /<dt>出力<\/dt><dd id="output-guard"[^>]*>確認中/);
+  assert.match(script, /output\?\.state === "FAULT" \? "danger" : physicalOpen \? "ready" : "warning"/);
   assert.match(script, /自動Fallback・自動再開は行いません/);
   assert.match(script, /if \(!confirm\(prompt\)\) return;/);
   assert.match(html, /id="application-control"/);
