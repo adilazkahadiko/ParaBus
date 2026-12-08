@@ -22,6 +22,9 @@ Botの運用・録音前に[運用者向けのプライバシーと保存デー�
 
 beta.10候補版の試験（2026-12-07〜08）：VC Bus・GROUPの設定の再起動後の復元、承認の記憶、承認のリセット、参加者ごとのHPF・COMPの保存は、同じZIPを隔離した環境で模擬の参加者を使って確認し、合格しました（実Discordには接続していません）。COMPプリセットの聞こえ方と、MASTER後のOUTメーターは、利用者が実機で確認しました。実際のBot・VCでの復元は未確認です。beta.9の2台PC試験（2026-12-04）も全項目OKでした。[試験記録と範囲](docs/BETA.txt)を参照してください。
 
+beta.11では、MIXのVC MASTERにMASTER・LIMITER後の縦OUTメーター（dBFS）とゲイン（dB）を並べました。右上の状態と安全操作、SESSIONの録音とScene確認、SETUPの4タブと共有CUEのチャンネル選択も整理しました。
+実装はPR #48の公開mainコミット b9988b768754b8a93f012d42be573d8542368731 です。PRではWindows CIと、隔離した実UIで録音・Scene・共有CUEおよび無音のテスト出力でのメーターを確認しました。配布パッケージの隔離環境での確認は[試験記録と範囲](docs/BETA.txt)を参照してください。beta.11では実Discord、実機CUEを含む音声経路（SoundGrid/LV1など）、録音WAVの聴取、長時間運用、既存設定の実移行は未実施です。 [PR #48の試験記録](https://github.com/adilazkahadiko/ParaBus/pull/48)
+
 ## できること
 
 - 前回のミックス（VC Bus・GROUPの音量・MUTE・COMP・出力先）を再起動後に復元し、参加者の承認を記憶（リセットボタンあり）。起動時は常にSETUP
@@ -48,12 +51,12 @@ Botの準備は[Discord設定](docs/DISCORD_RX.md)を参照してください。
 
 外部操作（Stream Deckなど）の使い方は[操作マニュアル](docs/manual.html#external-control)を参照してください。
 
-**Windows x64 ベータ版：[v0.1.0-beta.10](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.10)**
+**Windows x64 ベータ版：[v0.1.0-beta.11](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.11)**
 
-案内更新: 2026-12-08（日本時間）。配布リンクはbeta.10の公開後に有効になります。
+案内更新: 2026-12-08（日本時間）。
 
-[ParaBus-windows-x64-v0.1.0-beta.10.zip をダウンロード](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.10/ParaBus-windows-x64-v0.1.0-beta.10.zip) ／
-[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.10/SHA256SUMS.txt)
+[ParaBus-windows-x64-v0.1.0-beta.11.zip をダウンロード](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.11/ParaBus-windows-x64-v0.1.0-beta.11.zip) ／
+[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.11/SHA256SUMS.txt)
 
 Node.js・対応ソース・第三者表記を同梱しています。新しい専用フォルダーへ展開してください。
 
@@ -107,13 +110,13 @@ Botは起動時に未接続で待機します。SETUPでBotを設定し、対象
 
 ## 更新
 
-依存パッケージ・音声native・Node.jsはbeta.9から変更していません。Node.jsは22.23.4です。
+beta.11はbeta.10と同じ依存パッケージ、音声native、Node.js 22.23.4を使います。
 
 設定と`.env`は、既定ではアプリのフォルダーに保存されます。新しい版を新しいフォルダーへ展開すると、
 Bot一覧は空の状態から始まり、前のフォルダーの設定は自動的には引き継がれません。
 WindowsのTokenは暗号化して`.env`に保存します。別のPCや別のWindowsアカウントへ設定をコピーした場合は、Tokenを入力し直してください。
 設定・録音をバックアップする場合は、暗号化された本人専用の場所で保護してください。
-beta.9からbeta.10へは、以下の書き出し・読み込みでBot設定だけを移します。.envや設定ファイルを手動コピーしません。元の運用フォルダーは保持してください。
+beta.10からbeta.11へは、以下の書き出し・読み込みでBot設定だけを移します。.envや設定ファイルを手動コピーしません。元の運用フォルダーは保持してください。
 
 前後の版に以下の書き出し・読み込み機能がある場合は、実行PCの画面からBot設定を引き継げます。
 

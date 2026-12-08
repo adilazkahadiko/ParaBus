@@ -55,5 +55,7 @@ test('unavailable DPAPI falls back to private-file protection with a fixed warni
   writeFileSync(store.path, '{"version":1,"certificate":"invalid","key":"invalid","tokens":{}}');
   const invalid = new LanSecretStore(root, message => warnings.push(message), protection); assert.equal(invalid.fingerprint(), null); assert.ok(invalid.error);
   await assert.rejects(invalid.credentials('127.0.0.1'));
-  assert.ok((await invalid.credentials('127.0.0.1', true)).key.startsWith('-----BEGIN PRIVATE KEY-----'));
+  const regenerated = await invalid.credentials('127.0.0.1', true);
+  assert.equal(createPrivateKey(regenerated.key).asymmetricKeyType, 'ec');
+  assert.ok(new X509Certificate(regenerated.certificate).checkPrivateKey(createPrivateKey(regenerated.key)));
 });
