@@ -258,7 +258,7 @@
           <p>機器選択はASIO / WASAPIなどのドライバ別に区切ります。「稼働中」に表示された機器とドライバが実際の使用先です。選択だけでは切り替わりません。</p>
         </details>
         <details class="callout"><summary>Mainと同じ機器でCueを出す（ASIOも対応）</summary>
-          <p>SETUPのCue設定で<strong>Mainの空き出力ch</strong>を指定します。Mainと同じストリームを使うため、同じ機器を二重に開きません。Main本線・Direct Outと共有しない空きchと、そのchにつながったヘッドホン設備が必要です。2出力しかない機器で本線が1/2を使っている場合は共有Cueを作れません。</p>
+          <p>SETUP → 音声機器 → CUEで<strong>Mainと同じ機器でCUE（ASIO / WASAPI）</strong>を開き、出力形式、出力Chの順に設定し、<strong>Mainの空きchをCueに使う</strong>で確認します。形式を変更して選択中のChが使えなくなった場合は、空き出力を選び直してください。Main本線・Direct Outと共有しない空きchと、そのchにつながったヘッドホン設備が必要です。2出力しかない機器で本線が1/2を使っている場合は共有Cueを作れません。</p>
           <p>独立Cueデバイスを停止してから、SETUP中に設定してください。別のASIO機器を独立Cueとして同時に開く機能ではありません。Physical InputのASIOは既存のMainとの共有ストリーム方式を使います。</p>
         </details>
         <details class="callout"><summary>赤／青などのグループBusとDirect Out</summary>
@@ -443,7 +443,7 @@
           <tr><td>強</td><td>-24 dB</td><td>4:1</td><td>5 / 80 ms</td><td>+3 dB</td></tr>
         </tbody></table>
         <p>何も変えなければ従来と同じ音です。既定は参加者＝中、通常のVC Bus＝弱、GROUP・出力セレクター＝OFF。保存済みの値は維持し、古いSceneやAPIの値が一致しなければ「カスタム」と表示します。参加者のCOMPは従来どおりSceneの対象外で、BusのCOMPは数値をSceneに保存します。</p>
-        <p>HPFは既定ON・80 Hzです。ON/OFFは保存され、周波数の保存値は変えません。GRはCOMP・LIMITERが抑えた音量のdB表示です。Busの「OUT · MASTER後」はMASTER・MUTEと出力LIMITERを反映し、MUTEで0になります。CUE/PFLとBus録音はMASTER前です。実際の出力chを録音する場合はMain Outputを選びます。</p>
+        <p>HPFは既定ON・80 Hzです。ON/OFFは保存され、周波数の保存値は変えません。GRはCOMP・LIMITERが抑えた音量のdB表示です。VC MASTERの左側はMASTERと出力LIMITER通過後のOUT（dBFS）です。細い水色はRMS、白線は1.5秒のピークホールドです。右側のフェーダーと数値欄はMASTERゲイン（dB）で、「0 に戻す」で0 dBに設定します。CUE/PFLとBus録音はMASTER前です。実際の出力chを録音する場合はMain Outputを選びます。</p>
       </section>
 
       <section id="restore" data-search-section>

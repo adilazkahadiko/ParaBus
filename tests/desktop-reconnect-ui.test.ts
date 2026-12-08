@@ -70,7 +70,7 @@ test("403 marks an old tab expired, persists reload guidance and stops all recon
   f.context.connect(); f.sockets[0].fire("close"); await f.retry();
   assert.equal(f.context.sessionExpired, true);
   assert.equal(f.context.elements.sessionExpired.hidden, false);
-  assert.equal(f.context.elements.controlState.textContent, "システム: 再読み込みが必要です");
+  assert.equal(f.context.elements.controlState.textContent, "再読み込みが必要です");
   assert.equal(f.timers.size, 0); assert.equal(f.reloads(), 0);
   f.context.connect(); f.context.scheduleReconnect(); await f.context.reconnectDesktop();
   assert.equal(f.sockets.length, 1); assert.equal(f.requests.length, 1); assert.equal(f.timers.size, 0);

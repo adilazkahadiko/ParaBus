@@ -26,8 +26,14 @@ function fixture(t: test.TestContext) {
   return root;
 }
 function acl(path: string) {
-  const script = "$ErrorActionPreference='Stop'; $a=Get-Acl -LiteralPath $env:ACL_TEST_PATH; "
-    + "@{ owner=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value; rules=@($a.Access | ForEach-Object { @{ sid=$_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value; allow=($_.AccessControlType -eq 'Allow'); rights=[int]$_.FileSystemRights; flags=[int]$_.InheritanceFlags; inherited=$_.IsInherited } }) } | ConvertTo-Json -Depth 5 -Compress";
+  const script = String.raw`
+$ErrorActionPreference = 'Stop'
+$PSModuleAutoLoadingPreference = 'None'
+Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security\Microsoft.PowerShell.Security.psd1"
+Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psd1"
+$a = Get-Acl -LiteralPath $env:ACL_TEST_PATH
+@{ owner=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value; rules=@($a.Access | ForEach-Object { @{ sid=$_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value; allow=($_.AccessControlType -eq 'Allow'); rights=[int]$_.FileSystemRights; flags=[int]$_.InheritanceFlags; inherited=$_.IsInherited } }) } | ConvertTo-Json -Depth 5 -Compress
+`;
   return JSON.parse(execFileSync(tool("WindowsPowerShell/v1.0/powershell.exe"), ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")],
     { encoding: "utf8", windowsHide: true, env: { SystemRoot: process.env.SystemRoot, ACL_TEST_PATH: path }, stdio: ["ignore", "pipe", "ignore"] })) as { owner: string; rules: { sid: string; allow: boolean; rights: number; flags: number; inherited: boolean }[] };
 }

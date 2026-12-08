@@ -13,12 +13,15 @@ export interface TokenProtection {
 
 // This constant contains code only. Request values travel exclusively through stdin.
 // API contract: https://learn.microsoft.com/dotnet/api/system.security.cryptography.protecteddata
-const script = `
+const script = String.raw`
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-[Console]::InputEncoding = New-Object Text.UTF8Encoding($false)
-[Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
+$PSModuleAutoLoadingPreference = 'None'
 try {
+  # Load built-in cmdlets from this PowerShell installation without searching module paths.
+  Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Utility\Microsoft.PowerShell.Utility.psd1"
+  [Console]::InputEncoding = New-Object Text.UTF8Encoding($false)
+  [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
   Add-Type -AssemblyName System.Security
   $request = [Console]::In.ReadToEnd() | ConvertFrom-Json
   if ($request.operation -ne 'protect' -and $request.operation -ne 'unprotect') { throw 'Invalid operation' }

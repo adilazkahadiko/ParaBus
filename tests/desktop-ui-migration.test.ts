@@ -375,6 +375,30 @@ test("device choices are grouped by driver, while shared ASIO Cue uses spare Mai
   const option = elements.sharedCueChannel.children[3]; context.renderSharedCue(context.snapshot);
   assert.equal(elements.sharedCueChannel.children[3], option, "state refresh preserves select DOM");
   context.applySharedCue(); assert.deepEqual(commands, [{ type: "SET_MONITOR_OUTPUT", output: 2, mode: "DUAL_MONO" }]);
+  elements.sharedCueMode.value = "MONO";
+  context.renderSharedCue(context.snapshot);
+  assert.equal(elements.sharedCueChannel.value, "2", "the chosen start channel still fits");
+  elements.sharedCueMode.value = "DUAL_MONO";
+  context.renderSharedCue(context.snapshot);
+  assert.equal(elements.sharedCueChannel.value, "2");
+  elements.sharedCueMode.value = "MONO";
+  elements.sharedCueChannel.value = "3";
+  context.renderSharedCue(context.snapshot);
+  elements.sharedCueMode.value = "DUAL_MONO";
+  context.renderSharedCue(context.snapshot);
+  assert.equal(elements.sharedCueChannel.value, "", "the pair would extend beyond the device");
+  assert.equal(elements.applySharedCue.disabled, true);
+  assert.match(elements.sharedCueNotice.textContent, /選び直してください/);
+  elements.sharedCueMode.value = "MONO";
+  context.renderSharedCue(context.snapshot);
+  assert.equal(elements.sharedCueChannel.value, "", "an invalidated draft is never silently restored");
+  elements.sharedCueChannel.value = "2";
+  context.snapshot.buses[0].physicalOutputs.push({ output: 2 });
+  context.renderSharedCue(context.snapshot);
+  assert.equal(elements.sharedCueChannel.value, "", "a new Main assignment invalidates the draft");
+  context.snapshot.buses[0].physicalOutputs.pop();
+  elements.sharedCueMode.value = "DUAL_MONO";
+  context.renderSharedCue(context.snapshot);
   elements.sharedCueChannel.value = "0"; context.applySharedCue(); assert.equal(commands.length, 1, "Main collision rejected");
   elements.sharedCueChannel.value = "2"; context.snapshot.discord.txStems = [{ active: true }]; context.applySharedCue(); assert.equal(commands.length, 1);
   context.snapshot.discord.txStems = []; context.snapshot.cueOutput = { state: "READY", selectedDeviceId: "pa:3" }; context.applySharedCue(); assert.equal(commands.length, 1);
@@ -407,8 +431,9 @@ test("group UI submits post-VC membership without mutating existing output route
 
 test("master header selects its VC participants without altering audio or requiring the top filter", () => {
   let selected: unknown;
-  const { context, elements, commands } = ui(["createMasterStrip"], {
+  const { context, elements, commands } = ui(["createMasterStrip", "interpolateCurve", "dbToFaderPosition", "formatDb"], {
     masterRefs: new Map(), bindFader() {}, mixBots: (state: any) => state.discord.bots,
+    queueFaderCommand(_key: string, db: number, command: (value: number) => any) { commands.push(JSON.parse(JSON.stringify(command(db)))); },
     selectedMixBotProfileId: "all", mixBankIndex: 3,
     renderMixBotFilter() {}, renderParticipants(_state: unknown, bot: unknown) { selected = bot; }, renderMasters() {},
   });
@@ -422,6 +447,42 @@ test("master header selects its VC participants without altering audio or requir
   assert.equal(selected, bot); assert.equal(commands.length, 0);
   node.querySelector(".vc-master-mute").click();
   assert.deepEqual(commands[0], { type: "SET_BUS_MUTE", busId: "vc", mute: true });
+  node.querySelector(".vc-master-reset").click();
+  assert.deepEqual(commands[1], { type: "SET_BUS_MASTER", busId: "vc", db: 0 });
+  assert.equal(node.querySelector(".vc-master-number").value, "0.0");
+});
+
+test("MASTER decimal edits survive refresh, commit on Enter or blur, and restore exact gain after invalid input", () => {
+  const queued: number[] = [];
+  const { context, notices } = ui(["bindFader", "syncFader", "interpolateCurve", "dbToFaderPosition", "faderPositionToDb", "clampDb", "formatDb"], {
+    activeFaders: new Set(), pendingFaders: new Map(),
+    queueFaderCommand(_key: string, db: number) { queued.push(db); },
+  });
+  const fader = new Element();
+  const number = new class extends Element {
+    select() {}
+    blur() { this.dispatchEvent({ type: "blur" }); }
+  }();
+  context.bindFader(fader, number, () => "master:vc", () => ({}));
+  context.syncFader("master:vc", fader, number, 0);
+  number.dispatchEvent({ type: "focus" });
+  number.value = "-89.7";
+  number.dispatchEvent({ type: "input" });
+  context.syncFader("master:vc", fader, number, 0);
+  assert.equal(number.value, "-89.7");
+  number.dispatchEvent({ type: "keydown", key: "Enter", preventDefault() {} });
+  assert.deepEqual(queued, [-89.7]);
+  number.dispatchEvent({ type: "focus" });
+  number.value = "";
+  number.blur();
+  assert.equal(number.value, "-89.7");
+  assert.equal(notices.length, 1);
+  number.dispatchEvent({ type: "focus" });
+  number.value = "12.0";
+  number.blur();
+  assert.equal(number.value, "12.0");
+  assert.equal(fader.value, "1000");
+  assert.deepEqual(queued, [-89.7, 12]);
 });
 
 test("desktop Recall Safe updates Preview protection without recalling and rejects locked or unknown parameters", () => {

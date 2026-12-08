@@ -7,8 +7,13 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
   let tokenTimer, busy = false, devicesSignature = "";
   let latest;
   const rowCache = new Map();
-  const setStatus = text => {
-    for (const id of ["external-control-status", "external-control-setup-status"]) $(id).textContent = text;
+  const setStatus = (text, warning, devices = []) => {
+    const detail = devices.length ? ` (${devices.join("、")})` : "";
+    const badge = $("external-control-status");
+    badge.textContent = text;
+    badge.title = text + detail;
+    badge.className = warning ? "warning" : "";
+    $("external-control-setup-status").textContent = `外部操作: ${text}${detail}`;
   };
   const clearToken = () => { clearTimeout(tokenTimer); tokenNode.textContent = ""; if (dialog.open) dialog.close(); };
   dialog.addEventListener("close", clearToken);
@@ -25,7 +30,8 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
   async function refresh() {
     const state = await post({ action: "status" });
     latest = state;
-    setStatus(`外部操作: ${state.stopSaveFailed ? "停止済み（保存に失敗）" : state.enabled ? "有効" : "無効"} / 接続中 ${state.activeDeviceCount} 台${state.activeDeviceNames.length ? ` (${state.activeDeviceNames.join("、")})` : ""}`);
+    setStatus(`${state.stopSaveFailed ? "停止済み（保存に失敗）" : state.enabled ? "有効" : "無効"} / 接続中 ${state.activeDeviceCount} 台`,
+      state.stopSaveFailed || state.enabled, state.activeDeviceNames);
     $("external-control-url").textContent = `${state.url}${state.available ? "" : " — 利用不可（ポートの競合・登録ファイルを確認）"}${state.port !== state.activePort ? ` / 再起動後のポート: ${state.port}` : ""}`;
     const setup = state.state === "SETUP";
     $("external-control-enable").disabled = !setup || state.enabled || !state.available;
@@ -144,7 +150,7 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
   $("external-control-port-form").addEventListener("submit", event => { event.preventDefault(); void operate({ action: "port", port: Number($("external-control-port").value) }); });
   const poll = async () => {
     try { if (!busy && !document.hidden) await refresh(); }
-    catch { setStatus("外部操作: 接続を確認してください"); }
+    catch { setStatus("接続を確認してください", true); }
     setTimeout(poll, 2000);
   };
   void poll();
