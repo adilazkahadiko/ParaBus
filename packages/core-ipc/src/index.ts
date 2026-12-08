@@ -151,6 +151,10 @@ export class CoreProcessClient {
     child.stderr.on("data", (chunk: string) => {
       this.#stderrBuffer = `${this.#stderrBuffer}${chunk}`.slice(-8_192);
     });
+    // A failed write emits a stream error even when its callback handles the request.
+    child.stdin.on("error", (error) => {
+      this.latchUnexpectedFault(child, new Error(`router-core stdin fault: ${error.message}`, { cause: error }));
+    });
     child.once("error", (error) => this.latchUnexpectedFault(child, error));
     child.once("exit", (code, signal) => {
       if (this.#child === child) this.#child = null;
