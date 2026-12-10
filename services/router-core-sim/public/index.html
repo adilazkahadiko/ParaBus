@@ -9,9 +9,8 @@
   </head>
   <body>
     <header class="topbar">
-      <div>
-        <h1>ParaBus</h1>
-      </div>
+      <div class="masthead">
+      <h1>ParaBus</h1>
       <nav class="desktop-nav" aria-label="ParaBus operator views">
         <button id="show-mix" class="active" type="button">MIX</button>
         <button id="show-route" type="button">ROUTE</button>
@@ -19,21 +18,28 @@
         <button id="show-session" type="button">SESSION</button>
         <button id="show-setup" type="button">SETUP</button>
       </nav>
+        <div class="safety-actions">
+          <button disabled id="external-control-stop" class="status safety-control warning" type="button" data-local-only>外部操作停止</button>
+          <button disabled id="application-control" class="status safety-control warning" type="button">設定ロック: 確認中</button>
+          <button disabled id="emergency-state" class="status safety-control emergency" type="button">緊急停止</button>
+        </div>
+      </div>
       <div class="top-status" aria-label="現在の安全状態">
         <span id="lan-access-badge" class="status warning lan-access-badge" hidden>LAN公開中（認証なし）</span>
         <span id="lan-control-badge" class="status warning" hidden data-local-only>別PC操作: LAN待ち受け中</span>
         <dl class="signal-grid">
           <div><dt>システム</dt><dd id="control-state" class="waiting">接続中</dd></div>
-          <div><dt>受信</dt><dd id="receiver-guard" class="warning">確認中</dd></div>
-          <div><dt>出力</dt><dd id="output-guard" class="waiting">確認中</dd></div>
+          <div><dt>RX</dt><dd id="receiver-guard" class="warning">確認中</dd></div>
+          <div><dt>MAIN</dt><dd id="output-guard" class="waiting">確認中</dd></div>
+          <div><dt>CUE</dt><dd id="header-cue">確認中</dd></div>
+          <div><dt>TX</dt><dd id="header-tx">確認中</dd></div>
+          <div><dt>録音</dt><dd id="header-recorder">確認中</dd></div>
           <div data-local-only><dt>外部操作</dt><dd id="external-control-status" class="waiting">確認中</dd></div>
+          <div><dt>設定ロック</dt><dd id="header-lock">確認中</dd></div>
         </dl>
-        <div class="safety-actions">
-          <button id="application-control" class="status safety-control warning" type="button">設定ロック: 確認中</button>
-          <button id="external-control-stop" class="status safety-control warning" type="button" data-local-only>外部操作を止める</button>
-          <button id="emergency-state" class="status safety-control emergency" type="button">緊急停止</button>
-        </div>
+
       </div>
+      <div id="console-recovery" class="console-recovery" role="status"><span id="console-recovery-copy">制御状態を取得しています</span><button id="console-recovery-action" type="button" hidden></button></div>
     </header>
 
     <section id="desktop-session-expired" class="session-expired" role="alert" hidden>
@@ -43,7 +49,10 @@
 
     <main>
       <div id="mix-view">
-      <section class="summary" aria-labelledby="summary-title">
+
+
+      <section class="mix" aria-labelledby="mix-title">
+      <section class="summary visually-hidden" aria-labelledby="summary-title">
         <h2 id="summary-title" class="visually-hidden">受信状態</h2>
         <div class="summary-item">
           <span>APPLICATION</span>
@@ -65,39 +74,55 @@
           <small id="participant-help">—</small>
         </div>
       </section>
-
-      <section class="mix" aria-labelledby="mix-title">
+        <div class="mix-toolbar">
         <div class="section-heading">
           <div>
-            <h2 id="mix-title">PARTICIPANTS</h2>
+            <h2 id="mix-title">参加者 <small id="mix-roster-count">0名</small></h2>
           </div>
         </div>
-        <div id="mix-bot-filter" class="mix-bot-filter" role="group" aria-label="表示する受信Bot"></div>
-        <label class="mix-search">参加者検索 <input id="mix-search" type="search" placeholder="名前で絞り込み"></label>
-        <aside id="vc-masters" class="vc-masters" aria-label="全VC Bus Master">
-          <div class="vc-masters-heading">
-            <h3>VC Bus</h3><small>CUE（PFL）はMASTER前 · <a href="/GLOSSARY.ja.md" target="_blank" rel="noopener">用語集</a></small>
-          </div>
-          <div id="vc-master-list" class="vc-master-list"></div>
-        </aside>
+        <select id="mix-bot-filter" class="mix-bot-filter" aria-label="VC／RX Botで絞り込み"><option value="all">すべてのVC</option></select>
+        <label class="mix-search"><span>参加者検索</span><input id="mix-search" type="search" placeholder="参加者を検索" aria-label="参加者を検索"></label>
+        <button id="show-approvals" type="button" aria-expanded="false" aria-controls="mix-approvals">承認待ち</button>
+        </div>
+        <div class="mix-bankbar">
         <nav class="mix-bank" aria-label="参加者チャンネルバンク">
-          <button id="mix-bank-prev" type="button" aria-label="前の16チャンネル">◀ 16ch</button>
-          <output id="mix-bank-label" aria-live="polite">CH 01–16</output>
-          <button id="mix-bank-next" type="button" aria-label="次の16チャンネル">16ch ▶</button>
+          <button id="mix-bank-prev" type="button" aria-label="前のバンク">◀</button>
+          <output id="mix-bank-label" aria-live="polite">CH -- / 0</output>
+          <button id="mix-bank-next" type="button" aria-label="次のバンク">▶</button>
         </nav>
-
+        <span id="mix-selection"></span>
+        <button id="show-dsp" type="button" aria-expanded="false" aria-controls="mix-dsp">DSP</button>
+        <label>表示 <select id="mix-density"><option value="auto">自動</option><option value="8">8ch</option><option value="12">12ch</option><option value="16">16ch</option></select></label>
+        </div>
         <div id="empty-state" class="empty-state">
           参加者なし
         </div>
-        <div id="participants" class="participants" aria-live="polite"></div>
+        <div id="participants" class="participants"></div>
+        <section id="mix-dsp" class="mix-dsp" aria-labelledby="mix-dsp-title" hidden><h3 id="mix-dsp-title"></h3><div id="mix-dsp-controls"></div></section>
       </section>
+      <aside class="mix-masters" aria-label="Master">
+        <div class="master-head"><h2>Master</h2><button class="tx-stop-all danger-action" type="button" disabled>全TX停止</button></div>
+        <div class="mix-master-scroll">
+        <aside id="vc-masters" class="vc-masters" aria-label="全VC Bus Master">
+          <div class="vc-masters-heading">
+            <h3>VC Master</h3><small>OUT · MASTER後</small>
+          </div>
+          <div id="vc-master-list" class="vc-master-list"></div>
+        </aside>
+        <section id="selector-masters" class="vc-masters" aria-label="Selector" hidden>
+          <div class="vc-masters-heading"><h3>Selector</h3><small>OUT · MASTER後</small></div>
+          <div id="selector-master-list" class="vc-master-list"></div>
+          <details id="mix-selector-options"><summary>選択元を切り替え</summary></details>
+        </section>
       <section id="tx-mix-panel" class="vc-masters" aria-label="TX送信フェーダー" hidden>
         <div class="vc-masters-heading">
-          <h3>TX MASTERS</h3>
-          <button class="tx-stop-all danger-action" type="button">全TX停止</button>
+          <h3>TX Master</h3><small>送信 Peak</small>
         </div>
         <div class="tx-mix-list vc-master-list"></div>
       </section>
+        <section id="mix-approvals" class="mix-approvals" aria-labelledby="mix-approvals-title" hidden><h3 id="mix-approvals-title">承認待ち</h3><div id="mix-approval-list"></div></section>
+        </div>
+      </aside>
       </div>
 
       <section id="session-view" class="session-view" aria-labelledby="session-title" hidden>
@@ -132,28 +157,30 @@
             <div class="recorder-controls">
               <div class="recorder-selection-heading"><strong>録音する音声</strong><span id="recorder-selection-summary">対象を選択してください</span></div>
               <div id="recorder-targets" class="recorder-targets">
+                <div class="recorder-target-tabs" role="group" aria-label="録音対象の種類">
+                  <button type="button" data-recorder-target="recorder-panel-out" aria-pressed="true" aria-controls="recorder-panel-out">Main Output · 物理出力 <span id="recorder-outputs-count">0選択</span></button>
+                  <button type="button" data-recorder-target="recorder-panel-bus" aria-pressed="false" aria-controls="recorder-panel-bus">VC Bus · PRE MASTER <span id="recorder-buses-count">0選択</span></button>
+                  <button type="button" data-recorder-target="recorder-panel-user" aria-pressed="false" aria-controls="recorder-panel-user">User / Input · PRE <span id="recorder-users-count">0選択</span></button>
+                </div>
                 <p class="recorder-tap-note">VC Busの録音はMASTER前です（MASTER音量・MUTEより前）。Main Output録音は実際のOUTです。</p>
-                <details open>
-                  <summary>Main Output <span id="recorder-outputs-count">0選択</span></summary>
+                <div id="recorder-panel-out">
                   <fieldset aria-label="Main Output録音対象">
                     <div class="recorder-select-actions"><button type="button" data-recording-select="outputs" data-selected="true">すべて選択</button><button type="button" data-recording-select="outputs" data-selected="false">解除</button></div>
                     <div id="recorder-outputs" class="recorder-choice-list recorder-output-list"></div>
                   </fieldset>
-                </details>
-                <details>
-                  <summary>VC Bus <span id="recorder-buses-count">0選択</span></summary>
+                </div>
+                <div id="recorder-panel-bus" hidden>
                   <fieldset aria-label="VC Bus録音対象">
                     <div class="recorder-select-actions"><button type="button" data-recording-select="busIds" data-selected="true">すべて選択</button><button type="button" data-recording-select="busIds" data-selected="false">解除</button></div>
                     <div id="recorder-buses" class="recorder-choice-list"></div>
                   </fieldset>
-                </details>
-                <details>
-                  <summary>User / Input <span id="recorder-users-count">0選択</span></summary>
+                </div>
+                <div id="recorder-panel-user" hidden>
                   <fieldset aria-label="User・Input録音対象">
                     <div class="recorder-select-actions"><button type="button" data-recording-select="channelIds" data-selected="true">すべて選択</button><button type="button" data-recording-select="channelIds" data-selected="false">解除</button></div>
                     <div id="recorder-users" class="recorder-choice-list"></div>
                   </fieldset>
-                </details>
+                </div>
               </div>
             </div>
 
@@ -230,7 +257,7 @@
           <section class="route-overview" aria-labelledby="route-overview-title">
             <header>
               <div>
-                <h3 id="route-overview-title">VC</h3>
+                <h3 id="route-overview-title">Main 出力マトリクス</h3>
               </div>
               <span id="route-overview-count" class="io-state">0 VC</span>
             </header>
@@ -239,6 +266,7 @@
               <label>割り当て方式 <select id="route-matrix-mode"><option value="MONO">MONO</option><option value="DUAL_MONO">DUAL MONO（ペア）</option></select></label>
               <div class="route-matrix-bank"><button id="route-matrix-prev" type="button" aria-label="前の出力ch">◀</button><span id="route-matrix-bank">OUT 1–16</span><button id="route-matrix-next" type="button" aria-label="次の出力ch">▶</button></div>
             </div>
+            <p class="route-matrix-legend">✓ 割当済 · × 使用中 · • 一部割当。VC名でDirect Outを展開し、矢印キーで操作できる交点に移動します。</p>
             <div id="vc-route-list" class="route-matrix-scroll" tabindex="0" aria-label="VCからMain Outputへのルーティング。横に出力ch、縦にVC。"></div>
 
           </section>
@@ -246,7 +274,7 @@
           <section id="output-selectors" aria-label="出力セレクター">
             <h3>出力セレクター</h3>
             <p>クリックで切り替え。0.5秒長押し、またはShift+クリック／Shift+Enterで追加・外す。足し算型はクリックでON/OFF。</p>
-            <div data-selector-panels class="output-selector-panels"></div>
+            <div id="route-selector-controls"><div data-selector-panels class="output-selector-panels"></div></div>
             <details>
               <summary>セレクターの作成・設定（SETUP中のみ、最大8個）</summary>
               <form class="output-selector-form">
@@ -300,22 +328,12 @@
             <article><span>MAIN</span><strong id="status-io">—</strong><small id="status-io-detail">—</small></article>
             <article><span>CUE</span><strong id="status-cue">—</strong><small id="status-cue-detail">—</small></article>
             <article><span>DISCORD</span><strong id="status-discord">—</strong><small id="status-discord-detail">—</small></article>
-          </div>
-          <div class="health-grid" aria-label="システムの状態">
-            <article><span>APPLICATION</span><strong id="status-application">—</strong><small id="status-application-detail">—</small></article>
+            <article data-status-application><span>APPLICATION</span><strong id="status-application">—</strong><small id="status-application-detail">—</small></article>
             <article><span>AUDIO ENGINE</span><strong id="status-audio">—</strong><small id="status-audio-detail">—</small></article>
             <article><span>INPUT</span><strong id="status-input">—</strong><small id="status-input-detail">—</small></article>
             <article><span>RECORDER</span><strong id="status-recorder">—</strong><small id="status-recorder-detail">—</small></article>
           </div>
-          <section id="support-bundle" class="status-stats" aria-label="Support Bundle" data-local-only>
-            <h3>SUPPORT BUNDLE</h3>
-            <p data-local-access-note hidden>このPCからのみ操作できます</p>
-            <label>ログ日数 <input data-support-days type="number" min="1" max="30" value="7" /></label>
-            <p>Token・録音・設定原本は含みません（Bot名は含みます）</p>
-            <button data-support-create type="button">Support Bundleを作成</button>
-            <button data-support-open type="button">出力先を開く</button>
-            <p data-support-status role="status" style="overflow-wrap:anywhere"></p>
-          </section>
+
           <details class="status-stats">
             <summary>STATS</summary>
             <p id="status-runtime-info" class="hint" style="overflow-wrap:anywhere">—</p>
@@ -348,6 +366,15 @@
             <summary>LOG <span id="status-event-count">0</span></summary>
             <div class="io-route"><label>LEVEL<select id="status-log-level"><option value="ALL">ALL</option><option>INFO</option><option>WARNING</option><option>CRITICAL</option></select></label><label>FILTER<input id="status-log-filter" type="search" placeholder="Bot / Scene / Device"></label><button id="clear-event-log" class="danger-action" type="button">ログを消去</button></div>
             <div id="status-event-list"></div>
+          </details>
+          <details id="support-bundle" class="status-stats" aria-label="Support Bundle" data-local-only>
+            <summary>Support Bundle</summary>
+            <p data-local-access-note hidden>このPCからのみ操作できます</p>
+            <label>ログ日数 <input data-support-days type="number" min="1" max="30" value="7" /></label>
+            <p>Token・録音・設定原本は含みません（Bot名は含みます）</p>
+            <button data-support-create type="button">Support Bundleを作成</button>
+            <button data-support-open type="button">出力先を開く</button>
+            <p data-support-status role="status" style="overflow-wrap:anywhere"></p>
           </details>
           <details id="extended-diagnostics" class="migration-controls"><summary>詳細診断 · CPU / メモリ / ネットワーク / RX・TX / Rust Shadow</summary><pre id="extended-diagnostics-data"></pre></details>
           <details class="migration-controls"><summary>About ParaBus</summary><p>ParaBus — Developed by Adil Azka<br>Built with Codex and Claude Code</p></details>
@@ -413,17 +440,6 @@
                   <button id="close-io-cue-output" class="danger-action" type="button">停止</button>
                 </div>
                 <p id="io-cue-output-detail" class="io-detail">独立Cue出力は閉じています。</p>
-                <details class="shared-cue">
-                  <summary>Mainと同じ機器でCUE（ASIO / WASAPI）</summary>
-                  <div class="shared-cue-fields">
-                    <label>出力形式<select id="shared-cue-mode"><option value="DUAL_MONO">2ch（同じ音をL/Rへ）</option><option value="MONO">1ch</option></select></label>
-                    <label>出力Ch<select id="shared-cue-channel" aria-describedby="shared-cue-notice"></select></label>
-                  </div>
-                  <p id="shared-cue-notice" role="status"></p>
-                  <div class="io-actions"><button id="apply-shared-cue" class="primary-action" type="button">Mainの空きchをCueに使う</button><button id="clear-shared-cue" type="button">共有Cueを解除</button></div>
-                  <p class="io-detail">SETUP中・TX停止中に割当を確定します。再起動後は再設定が必要です。</p>
-                </details>
-                <output id="shared-cue-state" class="io-detail">共有Cue：未割当</output>
               </section>
 
               <section class="io-card io-input" aria-labelledby="input-title">
@@ -448,6 +464,18 @@
               </section>
 
             </div>
+                <section class="shared-cue" aria-labelledby="shared-cue-title">
+                  <h4 id="shared-cue-title">MAIN 共有 CUE</h4>
+                  <div class="shared-cue-fields">
+                    <label>出力形式<select id="shared-cue-mode"><option value="DUAL_MONO">2ch（同じ音をL/Rへ）</option><option value="MONO">1ch</option></select></label>
+                    <label>出力Ch<select id="shared-cue-channel" aria-describedby="shared-cue-notice"></select></label>
+                  </div>
+                  <p id="shared-cue-notice" role="status"></p>
+                  <div class="io-actions"><button id="apply-shared-cue" class="primary-action" type="button">適用</button><button id="clear-shared-cue" type="button">共有Cueを解除</button></div>
+                  <p class="io-detail">SETUP中・TX停止中に割当を確定します。再起動後は再設定が必要です。</p>
+                <output id="shared-cue-state" class="io-detail">共有Cue：未割当</output>
+                </section>
+
             <details class="migration-controls" id="output-test-panel">
               <summary>MAIN OUTPUT TEST</summary>
               <p>音量を下げてから</p>
@@ -529,6 +557,7 @@
       </section>
     </main>
 
+    <footer class="console-footer"><span>IN＝受信入力 · MIX＝VC Bus送出 · CUE＝単独PFL</span><a href="/GLOSSARY.ja.md" target="_blank" rel="noopener">用語集</a></footer>
     <div id="notice" class="notice" role="status" aria-live="polite"></div>
 
     <template id="vc-master-template">
@@ -574,7 +603,6 @@
           </div>
           <div class="approval-controls">
             <span class="approval-state pending">PENDING</span>
-            <button class="allow-button" type="button">ALLOW</button>
           </div>
         </header>
 
@@ -608,9 +636,11 @@
                 <span class="fader-scale" aria-hidden="true">
                   <span style="--scale-position: 0%">+12</span>
                   <span style="--scale-position: 22%">0</span>
+                  <span style="--scale-position: 50%">−10</span>
                   <span style="--scale-position: 66%">−20</span>
+                  <span style="--scale-position: 84%">−40</span>
                   <span style="--scale-position: 94%">−60</span>
-                  <span style="--scale-position: 100%">−∞</span>
+                  <span style="--scale-position: 100%">−90</span>
                 </span>
               </span>
             </label>
@@ -625,10 +655,15 @@
           <button class="cue-toggle strip-cue-toggle" type="button" aria-pressed="false">CUE</button>
           <button class="bus-send-toggle channel-toggle" type="button" disabled aria-pressed="false">MIX OFF</button>
         </div>
-        <details class="participant-dsp"><summary class="participant-dsp-summary">HPF ON · COMP 中</summary><button class="participant-hpf" type="button">HPF ON（80Hz）</button><label>COMP<select class="participant-comp-preset" aria-label="参加者COMPプリセット"><option value="OFF">OFF</option><option value="WEAK">弱</option><option value="MEDIUM">中</option><option value="STRONG">強</option><option value="CUSTOM" disabled>カスタム</option></select></label><small class="participant-comp-gr">COMP GR 0.0 dB</small></details>
+        <div class="participant-dsp" hidden><span class="participant-dsp-summary" hidden></span><button class="participant-hpf" type="button">HPF ON（80Hz）</button><label>COMP<select class="participant-comp-preset" aria-label="参加者COMPプリセット"><option value="OFF">OFF</option><option value="WEAK">弱</option><option value="MEDIUM">中</option><option value="STRONG">強</option><option value="CUSTOM" disabled>カスタム</option></select></label><small class="participant-comp-gr">COMP GR 0.0 dB</small></div>
       </article>
     </template>
 
+    <dialog id="console-confirm" aria-labelledby="console-confirm-title" aria-describedby="console-confirm-copy">
+      <form method="dialog"><h2 id="console-confirm-title">操作を確認</h2><p id="console-confirm-copy"></p>
+        <div class="confirm-actions"><button value="cancel" type="submit">キャンセル</button><button value="apply" type="submit">確定</button></div>
+      </form>
+    </dialog>
     <dialog id="external-control-token-dialog">
       <p>トークンはこの一度だけ表示します。機器側の秘密用設定に保存してください。</p>
       <code id="external-control-token"></code>

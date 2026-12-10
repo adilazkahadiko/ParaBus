@@ -1,6 +1,6 @@
 /** Local SETUP management. A connection code is never inserted into the DOM,
  * storage, an error, or a log; the user's copy action sends it to the clipboard. */
-export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, clipboard = globalThis.navigator?.clipboard, { integrated = false } = {}) {
+export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, clipboard = globalThis.navigator?.clipboard, { integrated = false, confirmOperation = message => confirm(message) } = {}) {
   if (!localSettingsAvailable) return;
   const $ = id => document.getElementById(id), nonce = document.querySelector('meta[name="dbr-session-nonce"]')?.content ?? '';
   const form = $('lan-control-form'), list = $('lan-control-devices');
@@ -9,7 +9,7 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
   const listeners = new Set();
   const settingsCache = new Map();
   async function post(payload) {
-    const response = await fetchRequest('/api/lan-control', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-dbr-session-nonce': nonce }, body: JSON.stringify(payload) });
+    const response = await fetchRequest('/api/lan-control', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', 'x-dbr-session-nonce': nonce }, body: JSON.stringify(payload), signal: AbortSignal.timeout(4000) });
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error('LAN操作を変更できません。SETUP・アドレス・ポート・保存先の権限を確認してください。');
     return result.data;
@@ -34,7 +34,7 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
     try {
       let result = await post({ action: 'connection-code', deviceId });
       if (result.requiresReissue) {
-        if (!confirm('この機器の鍵を再発行します。古い鍵・接続コードでは接続できなくなります。再発行しますか？')) return;
+        if (!(await confirmOperation('この機器の鍵を再発行します。古い鍵・接続コードでは接続できなくなります。再発行しますか？'))) return;
         result = await post({ action: 'connection-code', deviceId, reissue: true });
       }
       if (!result.connectionCode || !clipboard) throw new Error();
@@ -109,11 +109,11 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
       if (integrated) for (const input of [enabled, ips, ...choices.map(choice => choice.input), ...groupChoices.map(choice => choice.input)]) {
         for (const event of ['input', 'change']) input.addEventListener(event, () => save.classList.add('attention'));
       }
-      save.addEventListener('click', () => {
+      save.addEventListener('click', async () => {
         const selectorIds = choices.filter(choice => choice.input.checked).map(choice => choice.id);
-        if (enabled.checked && selectorIds.length === 0 && !confirm('担当セレクターが選ばれていません。このままだと、別のPCのプラグインに出力セレクターが表示されません。保存しますか？')) return;
+        if (enabled.checked && selectorIds.length === 0 && !(await confirmOperation('担当セレクターが選ばれていません。このままだと、別のPCのプラグインに出力セレクターが表示されません。保存しますか？'))) return;
         const addresses = ips.value.split(/[\s,]+/).filter(Boolean);
-        if (addresses.some(address => /\/(1[6-9]|2[0-3])$/.test(address)) && !confirm('共用ネットワークでは、ほかのスタジオのPCも含まれる可能性があります。この範囲を保存しますか？')) return;
+        if (addresses.some(address => /\/(1[6-9]|2[0-3])$/.test(address)) && !(await confirmOperation('共用ネットワークでは、ほかのスタジオのPCも含まれる可能性があります。この範囲を保存しますか？'))) return;
         return operate({ action: 'scope', deviceId: device.deviceId, scope: { enabled: enabled.checked, addresses, selectorIds, groups: groupChoices.filter(choice => choice.input.checked).map(choice => choice.id) } });
       });
       const masked = document.createElement('p'); masked.textContent = '接続コード: parabus1:••••••••（鍵を含むため伏せています）';
@@ -139,10 +139,15 @@ export function mountLanControl(localSettingsAvailable, fetchRequest = fetch, cl
   form.addEventListener('submit', event => { event.preventDefault(); void operate({ action: 'configure', enabled: $('lan-control-enabled').checked, address: $('lan-control-address').value, port: Number($('lan-control-port').value) }); });
   if (integrated) for (const event of ['input', 'change']) form.addEventListener(event, () => form.querySelector('button[type="submit"]')?.classList.add('attention'));
   $('lan-control-stop').addEventListener('click', () => operate({ action: 'stop' }));
-  $('lan-control-rotate').addEventListener('click', () => { if (confirm('証明書の指紋が変わります。すべての機器で接続コードを貼り直す必要があります。証明書を作り直しますか？')) void operate({ action: 'rotate', confirmed: true }); });
+  $('lan-control-rotate').addEventListener('click', async () => { if ((await confirmOperation('証明書の指紋が変わります。すべての機器で接続コードを貼り直す必要があります。証明書を作り直しますか？'))) void operate({ action: 'rotate', confirmed: true }); });
   const poll = async () => {
     try { if (!busy && !document.hidden) render(await post({ action: 'status' })); }
-    catch { $('lan-control-error').textContent = 'LAN操作の状態を取得できません。接続を確認してください。'; }
+    catch {
+      latest = undefined;
+      $('lan-control-error').textContent = 'LAN操作の状態を取得できません。接続を確認してください。';
+      if (integrated) $('external-lan-summary').textContent = '別のPC：取得失敗';
+      for (const listener of listeners) listener();
+    }
     setTimeout(poll, 2000);
   };
   void poll();

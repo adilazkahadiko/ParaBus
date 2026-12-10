@@ -43,12 +43,14 @@ test("participant controls only operate VC Bus send and expose no unused POST co
   assert.doesNotMatch(strip, /post-controls|channel-fader|strip-on-toggle|output-meter-fill/);
 });
 
-test("ROUTE matrix displays 16 VC rows and guards routing, bank switching and exclusive Cue", () => {
+test("ROUTE matrix displays 16 VC rows and guards routing, bank switching and exclusive Cue", async () => {
   // Run the shipped browser functions with a tiny DOM, without opening hardware or Discord.
   class Element {
     children: Element[] = [];
     attributes: Record<string, string> = {};
-    listeners: Record<string, () => void> = {};
+    dataset: Record<string, string> = {};
+    contains() { return false; }
+    listeners: Record<string, () => unknown> = {};
     value = "MONO";
     textContent = "";
     className = "";
@@ -67,8 +69,8 @@ test("ROUTE matrix displays 16 VC rows and guards routing, bank switching and ex
     createTBody() { const body = new Element("tbody"); this.append(body); return body; }
     setAttribute(key: string, value: string) { this.attributes[key] = value; }
     getAttribute(key: string) { return this.attributes[key]; }
-    addEventListener(event: string, callback: () => void) { this.listeners[event] = callback; }
-    click() { if (!this.disabled) this.listeners.click?.(); }
+    addEventListener(event: string, callback: () => unknown) { this.listeners[event] = callback; }
+    click() { if (!this.disabled) return this.listeners.click?.(); }
   }
   const ids = ["routeOverviewCount", "routeMatrixDevice", "routeMatrixMode", "routeMatrixPrev", "routeMatrixNext", "routeMatrixBank", "routeSelectedDetails", "routeSelectedSummary", "vcRouteList"];
   const elements = Object.fromEntries(ids.map((id) => [id, new Element()]));
@@ -88,14 +90,14 @@ test("ROUTE matrix displays 16 VC rows and guards routing, bank switching and ex
     routeMatrixBank: 0, routeOverviewSignature: "", selectedRouteVcKey: "guild:vc-0", ioOptionsSignature: "", directRouteSignature: "",
     routeBots: (state: typeof fixture) => state.discord.bots, internalTxPaths: () => [],
     participantDisplayName: (_state: unknown, channel: { id: string }) => channel.id,
-    renderIo: () => {}, renderGroupBuses: () => {}, expandedRouteVcs: new Set(), showNotice: () => {}, confirm: () => confirmed,
+    renderIo: () => {}, renderGroupBuses: () => {}, expandedRouteVcs: new Set(), showNotice: () => {}, confirmOperation: () => confirmed,
     sendCommand: (command: unknown) => commands.push(JSON.parse(JSON.stringify(command))),
   };
   const names = ["configuredReceiverGroups", "configuredTxStems", "routeVcKey", "audioDeviceNameplate", "configuredVoiceRoutes", "teamRxBuses", "commonTeamOutput", "physicalOutputClaims", "selectedOutputConflict", "physicalMonitorReady", "renderRouteOverview", "applyRouteOutput", "applyMatrixDirect"];
   runInNewContext(names.map((name) => {
     const start = script.indexOf(`function ${name}(`);
     assert.ok(start >= 0, name);
-    return script.slice(start, script.indexOf("\n}", start) + 2);
+    return script.slice(script.slice(start - 6, start) === "async " ? start - 6 : start, script.indexOf("\n}", start) + 2);
   }).join("\n"), context);
   const render = () => context.renderRouteOverview(fixture);
   const rows = () => elements.vcRouteList.children[0].children.find((node) => node.tag === "tbody")!.children;
@@ -112,58 +114,58 @@ test("ROUTE matrix displays 16 VC rows and guards routing, bank switching and ex
   context.routeMatrixBank = 1;
   render();
   assert.match(elements.routeMatrixBank.textContent, /OUT 17–32/);
-  rows()[1].children[2].children[0].click();
+  await rows()[1].children[2].children[0].click();
   assert.equal(commands.length, 0, "cancelled confirmation sends no route command");
   confirmed = true;
-  rows()[1].children[2].children[0].click();
+  await rows()[1].children[2].children[0].click();
   assert.deepEqual(commands.pop(), { type: "SET_BUS_OUTPUT", busId: "bus-0", output: 16, mode: "MONO", confirmed: true });
-  context.applyRouteOutput(["bus-0"], 1, "MONO");
+  await context.applyRouteOutput(["bus-0"], 1, "MONO");
   assert.equal(commands.length, 0, "collision is checked again at click time");
-  rows()[1].children.at(-1)!.children[0].click();
+  await rows()[1].children.at(-1)!.children[0].click();
   assert.deepEqual(commands.pop(), { type: "SET_PFL", sourceId: "bus-0" });
   (fixture as any).monitorSourceId = "bus-0";
   render();
-  rows()[2].children.at(-1)!.children[0].click();
+  await rows()[2].children.at(-1)!.children[0].click();
   assert.deepEqual(commands.pop(), { type: "SET_PFL", sourceId: "bus-1" }, "Cue switches to one source, never a parallel Main route");
   fixture.state = "ON_AIR";
   render();
   assert.equal(rows()[1].children[2].children[0].disabled, true);
-  context.applyRouteOutput(["bus-0"], null, "MONO");
+  await context.applyRouteOutput(["bus-0"], null, "MONO");
   assert.equal(commands.length, 0, "even a stale event cannot clear an ON AIR route");
   fixture.state = "SETUP";
   fixture.output.state = "STOPPED";
-  context.applyRouteOutput(["bus-0"], 16, "MONO");
+  await context.applyRouteOutput(["bus-0"], 16, "MONO");
   assert.equal(commands.length, 0, "closed hardware cannot receive a new assignment");
   fixture.output.state = "READY";
   elements.routeMatrixMode.value = "DUAL_MONO";
   context.routeMatrixBank = 3;
   render();
   assert.equal(rows()[1].children.length, 11, "64ch last bank offers eight adjacent pairs");
-  context.applyRouteOutput(buses.map((bus) => bus.id), 62, "DUAL_MONO", true);
+  await context.applyRouteOutput(buses.map((bus) => bus.id), 62, "DUAL_MONO", true);
   assert.equal(commands.length, 16);
   assert.deepEqual(commands[0], { type: "SET_BUS_OUTPUT", busId: "bus-0", output: 62, mode: "DUAL_MONO", allowCollision: true, confirmed: true });
   commands.length = 0;
-  context.applyRouteOutput(["bus-0"], 63, "DUAL_MONO");
+  await context.applyRouteOutput(["bus-0"], 63, "DUAL_MONO");
   assert.equal(commands.length, 0, "pair cannot extend beyond the device");
   for (const bus of buses) bus.physicalOutputs = [{ output: 62 }, { output: 63 }];
   render();
   assert.equal(rows()[0].children[9].children[0].textContent, "✓", "TeamBus shared pair is visible");
   assert.equal(rows()[1].children[9].children[0].disabled, true, "shared TeamBus routes change from the aggregate row only");
-  rows()[0].children[9].children[0].click();
+  await rows()[0].children[9].children[0].click();
   assert.equal(commands.length, 16);
   assert.deepEqual(commands[0], { type: "CLEAR_BUS_OUTPUT", busId: "bus-0" }, "clicking an assigned pair clears the whole route");
   commands.length = 0;
   for (const bus of buses) bus.physicalOutputs = [];
   (fixture as any).channels = [{ id: "direct", directOutput: { output: 32 } }];
-  context.applyRouteOutput(["bus-0"], 32, "MONO");
+  await context.applyRouteOutput(["bus-0"], 32, "MONO");
   assert.equal(commands.length, 0, "Direct Out is also a conflicting Main occupant");
   (fixture as any).channels = [];
   (fixture as any).monitorOutput = { leftOutput: 32, mode: "MONO" };
-  context.applyRouteOutput(["bus-0"], 32, "MONO");
+  await context.applyRouteOutput(["bus-0"], 32, "MONO");
   assert.equal(commands.length, 0, "Main Monitor output is protected too");
   (fixture as any).monitorOutput = null;
   buses[0].physicalOutputs = [{ output: 0 }, { output: 2 }, { output: 4 }];
-  context.applyRouteOutput(["bus-0"], 32, "MONO");
+  await context.applyRouteOutput(["bus-0"], 32, "MONO");
   assert.equal(commands.length, 0, "Advanced routes are not silently flattened");
   fixture.discord.bots[0].health = "DISCONNECTED";
   context.routeBots = (state: typeof fixture) => state.discord.bots.filter((bot) => bot.health === "READY");
@@ -171,12 +173,12 @@ test("ROUTE matrix displays 16 VC rows and guards routing, bank switching and ex
   assert.match(rows()[1].children[0].children[0].textContent, /RX TEAM 1/, "disconnected VCs retain their identifiable Bot name");
   elements.routeMatrixMode.value = "MONO"; context.routeMatrixBank = 0;
   (fixture as any).channels = [{ id: "guest", label: "Guest", kind: "DiscordUser", currentVoiceChannelId: "vc-0" }];
-  render(); rows()[1].children[0].children[0].click();
+  render(); await rows()[1].children[0].children[0].click();
   assert.equal(rows().length, 18, "VC click expands its participant Direct Out row");
   assert.match(rows()[2].children[0].textContent, /guest.*Direct PRE/);
-  rows()[2].children[11].children[0].click();
+  await rows()[2].children[11].children[0].click();
   assert.deepEqual(commands.pop(), { type: "SET_DIRECT_OUTPUT", channelId: "guest", output: 9, tap: "PRE", confirmed: true });
-  rows()[2].children.at(-1)!.children[0].click();
+  await rows()[2].children.at(-1)!.children[0].click();
   assert.deepEqual(commands.pop(), { type: "SET_PFL", sourceId: "guest" });
   fixture.state = "ON_AIR"; render(); assert.equal(rows()[2].children[11].children[0].disabled, true);
 });
@@ -253,11 +255,11 @@ test("desktop operator surface separates MIX, ROUTE, STATUS, SESSION and Bot / I
   assert.match(script, /refs\.scope\.textContent = bus\.selector \? "SELECTOR" : bus\.groupSourceIds != null \? "GROUP" : bot \? bus\.label : "VC Bus"/);
   assert.doesNotMatch(html, />\s*(DIRECT|TABLET|TRAY)\s*</i);
   assert.doesNotMatch(html, />\s*SETUP WIZARD\s*</);
-  assert.ok(html.indexOf('id="control-state"') < html.indexOf('id="application-control"'), "read-only health precedes safety controls");
+  assert.ok(html.indexOf('id="emergency-state"') < html.indexOf('id="control-state"'), "safety controls occupy the first header row");
   assert.ok(html.indexOf('id="application-control"') < html.indexOf('id="emergency-state"'), "Emergency remains the final header action");
   assert.ok(html.indexOf('id="io-title"') < html.indexOf('id="bot-setup-form"'), "session Audio I/O precedes infrequent Bot settings");
   assert.ok(html.indexOf('id="restart-router"') > html.indexOf('id="external-control-setup"'), "restart follows external control and infrequent settings");
-  assert.match(script, /function showView\(view\) \{\s*window\.scrollTo\(0, 0\)/);
+  assert.match(script, /document\.querySelector\("main"\)\.scrollTop = 0/);
 });
 
 test("STATUS separates Main and Cue faults and its guidance only navigates", () => {
@@ -505,7 +507,7 @@ test("desktop SESSION requires Scene Preview and preserves recall safety locks",
   assert.match(script, /scenePreview\.excludedParticipants/);
   assert.match(script, /Scene保存後に参加/);
   assert.match(script, /scenePreview\?\.sceneId === selectedScene\.id/);
-  assert.match(script, /if \(!scene \|\| scenePreview\?\.sceneId !== scene\.id\)/);
+  assert.match(script, /scenePreview\?\.revision !== snapshot\.revision/);
   assert.match(script, /type: "PREVIEW_SCENE"/);
   assert.match(script, /type: "SAVE_SCENE", sceneId: scene\.id, name: scene\.name, confirmed: true/);
   assert.match(script, /type: "RECALL_SCENE", sceneId: scene\.id, confirmed: true/);
@@ -682,7 +684,7 @@ test("desktop MIX exposes only the active VC Bus send layer while physical mappi
     "bus-send-fader",
     "bus-send-number",
   ]) assert.match(html, new RegExp(`class="[^"]*${className}`), `missing desktop BUS control .${className}`);
-  assert.match(html, /<h3>VC Bus<\/h3>/);
+  assert.match(html, /<h3>VC Master<\/h3>/);
   assert.match(script, /channel\.vcSends\?\.\[bus\.id\]/);
   assert.match(script, /type: "SET_VC_SEND"/);
   assert.match(script, /type: "SET_BUS_MUTE"/);
@@ -823,8 +825,8 @@ test("pending participant keeps the pre-gate input meter visible and approval is
   assert.match(script, /channel\.inputMeter \?\? channel\.meter/);
   assert.doesNotMatch(html, /processed-meter/);
   assert.match(script, /channel\.approvalGateOpen !== true/);
-  assert.match(script, /expectedSessionGeneration: session\.sessionGeneration/);
-  assert.match(script, /expectedApprovalRevision: session\.approvalRevision/);
+  assert.match(script, /expectedSessionGeneration: sessionGeneration/);
+  assert.match(script, /expectedApprovalRevision: approvalRevision/);
   assert.match(script, /message\.payload\.code === "STALE_STATE"/);
   assert.doesNotMatch(script, /STALE_STATE[^\n]+sendCommand/);
 });
@@ -839,11 +841,11 @@ test("desktop MIX filters participants while keeping every VC master visible", (
   assert.match(html, /id="mix-bot-filter"/);
   assert.match(html, /class="participant-scope"/);
   assert.match(script, /let selectedMixBotProfileId = "all"/);
-  assert.match(script, /const choices = \[\{ profileId: "all", label: "すべて" \}/);
+  assert.match(script, /const choices = \[\{ profileId: "all", label: "すべてのVC" \}/);
   assert.match(script, /visibleParticipants\(currentSnapshot, bot, showAll\)/);
   assert.match(script, /refs\.scope\.textContent = .*bot\?\.label.*bot\?\.voiceChannelName/);
   assert.match(script, /const buses = currentSnapshot\.buses/);
-  assert.match(script, /elements\.masterPanel\.hidden = buses\.length === 0/);
+  assert.match(script, /elements\.masterPanel\.hidden = !buses\.some/);
   assert.match(script, /for \(const bus of buses\)/);
 });
 
@@ -856,7 +858,7 @@ test("desktop MIX replaces a held stale Bot generation with the current READY ge
 
 test("participant DOM, selection and faders stay stable across 50 ms meter renders", () => {
   assert.match(script, /const stripRefs = new Map\(\)/);
-  assert.match(script, /if \(!stripRefs\.has\(channel\.id\)\) createStrip\(channel\)/);
+  assert.match(script, /stripRefs\.get\(id\) \?\? createStrip\(channel\)/);
   assert.match(script, /selectedChannelId/);
   assert.match(script, /activeFaders/);
   assert.match(script, /pendingFaders/);
@@ -871,10 +873,10 @@ test("participant DOM, selection and faders stay stable across 50 ms meter rende
   assert.match(styles, /\.participant\.selected/);
   assert.match(html, /id="mix-bank-prev"/);
   assert.match(html, /id="mix-bank-next"/);
-  assert.match(script, /const MIX_BANK_SIZE = 16/);
-  assert.match(script, /refs\.node\.hidden = !bankIds\.has\(channel\.id\)/);
-  assert.match(script, /mixBankIndex \* MIX_BANK_SIZE/);
-  assert.match(styles, /grid-template-columns: repeat\(16, minmax\(104px, 1fr\)\)/);
+  assert.match(script, /innerWidth >= 1700 \? 16 : innerWidth >= 1450 \? 12 : 8/);
+  assert.match(script, /refs\.node\.hidden = !bankIds\.has\(id\)/);
+  assert.match(script, /mixBankIndex \* mixBankSize/);
+  assert.match(styles, /grid-template-columns: repeat\(var\(--mix-density, 8\), minmax\(76px, 1fr\)\)/);
   assert.match(html, /class="approval-controls"/);
   assert.match(styles, /\.approval-controls\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) auto/s);
   assert.match(styles, /\.approval-state\s*\{[^}]*border: 1px solid transparent/s);
@@ -903,10 +905,10 @@ test("desktop MIX reuses guarded Application and Emergency controls while physic
   assert.match(script, /output\?\.selectedDeviceId/);
   assert.match(script, /output\?\.activeChannelCount/);
   assert.match(script, /currentSnapshot\.emergencyMuted/);
-  assert.match(html, /<dt>出力<\/dt><dd id="output-guard"[^>]*>確認中/);
+  assert.match(html, /<dt>MAIN<\/dt><dd id="output-guard"[^>]*>確認中/);
   assert.match(script, /output\?\.state === "FAULT" \? "danger" : physicalOpen \? "ready" : "warning"/);
   assert.match(script, /自動Fallback・自動再開は行いません/);
-  assert.match(script, /if \(!confirm\(prompt\)\) return;/);
+  assert.match(script, /await confirmOperation\(prompt\)/);
   assert.match(html, /id="application-control"/);
   assert.match(html, /id="emergency-state"[^>]+type="button"/);
   assert.match(script, /type: "EMERGENCY_MUTE", active: true/);
@@ -920,10 +922,10 @@ test("desktop MIX reuses guarded Application and Emergency controls while physic
   assert.match(script, /type: "ACKNOWLEDGE_FAULT", confirmed: true/);
   assert.match(html, /設定ロック: 確認中/);
   assert.match(script, /設定ロック: \$\{productionLocked \? "ON" : "OFF"\}/);
-  assert.match(html, /<dt>受信<\/dt><dd id="receiver-guard"/);
+  assert.match(html, /<dt>RX<\/dt><dd id="receiver-guard"/);
   assert.match(script, /\$\{failedCount\} VC停止/);
   assert.match(html, /<dt>システム<\/dt><dd id="control-state"/);
-  assert.match(script, /connected \? "正常" : "再接続中"/);
+  assert.match(script, /制御断 · 前回値/);
   assert.match(script, /type: "SET_STATE", state: locking \? "ON_AIR" : "SETUP", confirmed: true/);
   assert.doesNotMatch(script, />Profile ID</);
   assert.match(script, /Emergency Muteは解除されません/);

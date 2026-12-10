@@ -77,7 +77,12 @@ function validateCommand(command: unknown): command is ControlCommand {
     case "SET_USER_TRUSTED": return id("channelId") && isBoolean(command.trusted) && confirmed();
     case "RESET_REMEMBERED_APPROVALS": return confirmed();
     case "SET_RECEIVER_OWNER": return /^\d{17,20}$/.test(String(command.guildId)) && /^\d{17,20}$/.test(String(command.voiceChannelId)) && /^[A-Za-z0-9_-]{1,32}$/.test(String(command.profileId)) && (command.expectedCurrentOwner === null || /^[A-Za-z0-9_-]{1,32}$/.test(String(command.expectedCurrentOwner))) && safetyVersion(command.expectedReceiverGeneration) && confirmed();
-    case "SET_VC_SEND": return id("channelId") && id("busId") && optional(command, "db", (v) => finite(v, -90, 12)) && optional(command, "mute", isBoolean) && (command.db !== undefined || command.mute !== undefined);
+    case "SET_VC_SEND": return id("channelId") && id("busId") && optional(command, "db", (v) => finite(v, -90, 12)) && optional(command, "mute", isBoolean) && (command.db !== undefined || command.mute !== undefined)
+      && optional(command, "participant", (value) => {
+        if (!value || typeof value !== "object") return false;
+        const { discordUserId, sessionGeneration, approvalRevision } = value as Record<string, unknown>;
+        return typeof discordUserId === "string" && /^\d{17,20}$/.test(discordUserId) && safetyVersion(sessionGeneration, 1) && safetyVersion(approvalRevision, 1);
+      });
     case "SET_BUS_MASTER": return id("busId") && finite(command.db, -90, 12);
     case "SET_BUS_MUTE": return id("busId") && isBoolean(command.mute);
     case "SET_BUS_OUTPUT": return id("busId") && integer(command.output, 0) && optional(command, "mode", (value) => BUS_OUTPUT_MODES.has(value as string)) && confirmed() && optional(command, "allowCollision", isBoolean);
@@ -100,7 +105,8 @@ function validateCommand(command: unknown): command is ControlCommand {
     case "EMERGENCY_MUTE": return isBoolean(command.active) && confirmed() && (command.active === true || safetyVersion(command.expectedEmergencyEpoch, 1));
     case "SAVE_SCENE": return isString(command.name, 80) && optional(command, "sceneId", isString) && confirmed();
     case "PREVIEW_SCENE": return id("sceneId");
-    case "RECALL_SCENE": case "DELETE_SCENE": return id("sceneId") && confirmed();
+    case "RECALL_SCENE": return id("sceneId") && confirmed() && optional(command, "expectedRevision", (value) => safetyVersion(value, 1));
+    case "DELETE_SCENE": return id("sceneId") && confirmed();
     case "SET_RECALL_SAFE": return isUtf8String(command.parameter, MAX_SCENE_PARAMETER_BYTES) && isBoolean(command.safe);
     case "SET_TX_SOURCE": return integer(command.output, 0) && optional(command, "profileId", isString);
     case "SET_TX_INPUT": return isString(command.profileId) && (command.channelId === null || isString(command.channelId));
@@ -282,8 +288,18 @@ export class ControlPlane {
         }
         case "SET_VC_SEND": {
           const channel = this.requireChannel(command.channelId);
-          if (!this.engine.buses.has(command.busId)) throw new Error(`unknown bus: ${command.busId}`);
-          if (this.requireBus(command.busId).groupSourceIds !== null || this.requireBus(command.busId).selector) return this.denied("後段のBusには参加者を直接Sendできません");
+          const bus = this.requireBus(command.busId);
+          if (bus.groupSourceIds !== null || bus.selector) return this.denied("後段のBusには参加者を直接Sendできません");
+          if (command.participant) {
+            const { discordUserId, sessionGeneration, approvalRevision } = command.participant;
+            const session = this.userSessions?.sessions.get(discordUserId);
+            if (channel.discordUserId !== discordUserId || !session?.online || session.currentChannelId !== channel.id
+              || session.sessionGeneration !== sessionGeneration || session.approvalRevision !== approvalRevision
+              || session.currentVC !== bus.linkedDiscordVoiceChannelId || !channel.vcSends.has(bus.id)) {
+              throw new StaleSafetyStateError("participant send", { sessionGeneration, approvalRevision },
+                { sessionGeneration: session?.sessionGeneration ?? null, approvalRevision: session?.approvalRevision ?? null });
+            }
+          }
           const current = channel.vcSends.get(command.busId) ?? { gainDb: -12, mute: true };
           channel.vcSends.set(command.busId, {
             gainDb: command.db === undefined ? current.gainDb : clamp(command.db, -90, 12),
@@ -604,6 +620,9 @@ export class ControlPlane {
             },
           };
         case "RECALL_SCENE":
+          if (command.expectedRevision !== undefined && command.expectedRevision !== this.revision) {
+            throw new StaleSafetyStateError("scene recall", { revision: command.expectedRevision }, { revision: this.revision });
+          }
           if (!command.confirmed) {
             return {
               ok: false,

@@ -25,8 +25,8 @@ export function mountParticipantData(root, fetchRequest = fetch, local = true, c
       const updated = row.updatedAt && Number.isFinite(Date.parse(row.updatedAt)) ? new Date(row.updatedAt).toLocaleString() : "不明（シーン内のみ）";
       label.textContent = `${row.displayName} / Discord ID: ${row.discordUserId} / 最終更新: ${updated}`;
       button.type = "button"; button.className = "danger-action"; button.textContent = "この参加者のデータを削除"; button.disabled = busy || !local;
-      button.addEventListener("click", () => {
-        if (busy || !local || !confirmRequest(`${row.displayName}\nDiscord ID: ${row.discordUserId}\n\n${PARTICIPANT_DELETE_CONFIRMATION}`)) return;
+      button.addEventListener("click", async () => {
+        if (busy || !local || !(await confirmRequest(`${row.displayName}\nDiscord ID: ${row.discordUserId}\n\n${PARTICIPANT_DELETE_CONFIRMATION}`))) return;
         void remove("delete", { discordUserId: row.discordUserId, confirmed: true });
       });
       item.append(label, button); return item;
@@ -55,8 +55,8 @@ export function mountParticipantData(root, fetchRequest = fetch, local = true, c
   }
   search.addEventListener("input", render);
   refreshButton.addEventListener("click", () => { void refresh(); });
-  purge.addEventListener("click", () => {
-    if (busy || !local || !confirmRequest(`全員分の運用ログと診断ZIPをすべて削除します。\n\n${PARTICIPANT_DELETE_CONFIRMATION}`)) return;
+  purge.addEventListener("click", async () => {
+    if (busy || !local || !(await confirmRequest(`全員分の運用ログと診断ZIPをすべて削除します。\n\n${PARTICIPANT_DELETE_CONFIRMATION}`))) return;
     void remove("delete-diagnostics", { confirmed: true });
   });
   if (!local) status.textContent = "このPCからのみ操作できます";

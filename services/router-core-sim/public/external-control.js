@@ -1,11 +1,20 @@
 /** Local desktop management only; Bearer credentials never enter desktop state or storage. */
-export function mountExternalControl(localSettingsAvailable, fetchRequest = fetch, lanControl) {
+export function mountExternalControl(localSettingsAvailable, fetchRequest = fetch, lanControl, confirmOperation = message => confirm(message)) {
   const $ = id => document.getElementById(id);
   if (!localSettingsAvailable) return;
   const nonce = document.querySelector('meta[name="dbr-session-nonce"]')?.content ?? "";
   const dialog = $("external-control-token-dialog"), tokenNode = $("external-control-token");
-  let tokenTimer, busy = false, devicesSignature = "";
+  let tokenTimer, busy = false, stopPending = false, devicesSignature = "", statusGeneration = 0;
   let latest;
+  const stopButtons = [$("external-control-stop"), $("external-control-setup-stop")].filter(Boolean);
+  const renderStop = () => {
+    if (!lanControl) return;
+    const lan = lanControl.state;
+    for (const button of stopButtons) button.disabled = stopPending || !latest?.enabled && !lan?.enabled;
+    const badge = $("external-control-status");
+    badge.textContent = `PC ${latest ? latest.enabled ? "ON" : "OFF" : "未確認"} · LAN ${lan ? lan.enabled ? "ON" : "OFF" : "未確認"}`;
+    badge.className = latest?.stopSaveFailed || lan?.stopSaveFailed || !latest || !lan ? "warning" : "";
+  };
   const rowCache = new Map();
   const setStatus = (text, warning, devices = []) => {
     const detail = devices.length ? ` (${devices.join("、")})` : "";
@@ -20,15 +29,20 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
   $("external-control-token-close").addEventListener("click", clearToken);
   window.addEventListener("pagehide", clearToken);
   document.addEventListener("visibilitychange", () => { if (document.hidden) clearToken(); });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && dialog.open) clearToken();
+  });
   async function post(payload) {
     const response = await fetchRequest("/api/external-control", { method: "POST", cache: "no-store",
-      headers: { "content-type": "application/json", "x-dbr-session-nonce": nonce }, body: JSON.stringify(payload) });
+      headers: { "content-type": "application/json", "x-dbr-session-nonce": nonce }, body: JSON.stringify(payload), signal: AbortSignal.timeout(4000) });
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error("操作できません。SETUPと接続状態を確認してください。");
     return result.data;
   }
   async function refresh() {
+    const generation = ++statusGeneration;
     const state = await post({ action: "status" });
+    if (generation !== statusGeneration) return;
     latest = state;
     setStatus(`${state.stopSaveFailed ? "停止済み（保存に失敗）" : state.enabled ? "有効" : "無効"} / 接続中 ${state.activeDeviceCount} 台`,
       state.stopSaveFailed || state.enabled, state.activeDeviceNames);
@@ -42,6 +56,7 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
     for (const form of [$("external-control-register"), $("external-control-port-form")]) for (const input of form.elements) input.disabled = !setup;
     if (document.activeElement !== $("external-control-port")) $("external-control-port").value = state.port;
     renderDevices(state, setup);
+    renderStop();
   }
   function renderDevices(state, setup) {
     if (lanControl?.state && lanControl.state.state !== 'SETUP') setup = false;
@@ -93,14 +108,14 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
         for (const [action, title] of [["reissue", "再発行"], ["revoke", "取り消し"]]) {
           const button = document.createElement("button"); button.type = "button"; button.textContent = title; button.disabled = !setup;
           if (action === "revoke") button.className = "danger-action";
-          button.addEventListener("click", () => {
-            if (lanControl && !confirm(action === 'reissue' ? '鍵を再発行しますか？古い鍵と接続コードは使えなくなります。' : 'この機器の鍵を取り消しますか？')) return;
+          button.addEventListener("click", async () => {
+            if (lanControl && !(await confirmOperation(action === 'reissue' ? '鍵を再発行しますか？古い鍵と接続コードは使えなくなります。' : 'この機器の鍵を取り消しますか？'))) return;
             return operate({ action, deviceId: device.deviceId });
           }); controls.append(button);
         }
       } else {
         const button = document.createElement("button"); button.type = "button"; button.textContent = "削除"; button.disabled = !setup;
-        button.addEventListener("click", () => { if (lanControl && !confirm('取り消し済みの機器を削除しますか？')) return; return operate({ action: "delete", deviceId: device.deviceId }); }); controls.append(button);
+        button.addEventListener("click", async () => { if (lanControl && !(await confirmOperation('取り消し済みの機器を削除しますか？'))) return; return operate({ action: "delete", deviceId: device.deviceId }); }); controls.append(button);
       }
       if (lanControl) {
         const details = document.createElement('details'), summary = document.createElement('summary'), header = document.createElement('div'), settings = document.createElement('button'), body = document.createElement('div');
@@ -133,15 +148,41 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
     }
   }
   async function operate(payload) {
-    if (busy && payload.action !== "stop") return; busy = true; clearToken();
+    const stopping = payload.action === "stop";
+    if (stopping ? stopPending : busy || stopPending) return;
+    if (stopping) {
+      stopPending = true;
+      statusGeneration++;
+    } else {
+      busy = true;
+    }
+    renderStop();
+    clearToken();
     try {
       const result = await post(payload);
-      if (result.token) { tokenNode.textContent = result.token; dialog.showModal(); tokenTimer = setTimeout(clearToken, 60000); }
+      if (result.token) { tokenNode.textContent = result.token; dialog.show(); dialog.querySelector("button").focus(); tokenTimer = setTimeout(clearToken, 60000); }
       if (payload.action === "register") $("external-control-name").value = "";
       $("external-control-message").textContent = "保存しました"; await refresh();
       if (lanControl) await lanControl.refresh();
-    } catch (error) { $("external-control-message").textContent = error.message; }
-    finally { busy = false; }
+      if (payload.action === "stop") {
+        const message = latest?.enabled || lanControl?.state?.enabled ? "外部操作の停止を確認できません"
+          : latest?.stopSaveFailed || lanControl?.state?.stopSaveFailed ? "外部操作は停止済み · 設定の保存に失敗"
+          : "外部操作を停止しました";
+        $("external-control-message").textContent = message;
+        document.dispatchEvent(new CustomEvent("external-stop-result", { detail: message }));
+      }
+    } catch (error) {
+      const message = payload.action === "stop" ? "外部操作の停止結果を確認できません" : error.message;
+      $("external-control-message").textContent = message;
+      if (payload.action === "stop") {
+        latest = undefined;
+        document.dispatchEvent(new CustomEvent("external-stop-result", { detail: message }));
+      }
+    } finally {
+      if (stopping) stopPending = false;
+      else busy = false;
+      renderStop();
+    }
   }
   $("external-control-stop").addEventListener("click", () => operate({ action: "stop" }));
   $("external-control-setup-stop")?.addEventListener("click", () => operate({ action: "stop" }));
@@ -149,10 +190,10 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
   $("external-control-register").addEventListener("submit", event => { event.preventDefault(); void operate({ action: "register", name: $("external-control-name").value, readDisplayNames: $("external-control-names").checked }); });
   $("external-control-port-form").addEventListener("submit", event => { event.preventDefault(); void operate({ action: "port", port: Number($("external-control-port").value) }); });
   const poll = async () => {
-    try { if (!busy && !document.hidden) await refresh(); }
-    catch { setStatus("接続を確認してください", true); }
+    try { if (!busy && !stopPending && !document.hidden) await refresh(); }
+    catch { latest = undefined; setStatus("接続を確認してください", true); renderStop(); }
     setTimeout(poll, 2000);
   };
   void poll();
-  lanControl?.subscribe(() => { if (latest) renderDevices(latest, latest.state === 'SETUP'); });
+  lanControl?.subscribe(() => { if (latest) renderDevices(latest, latest.state === 'SETUP'); renderStop(); });
 }

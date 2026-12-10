@@ -45,6 +45,7 @@ export class LanControlStore {
   readonly path: string;
   available = true;
   error: string | null = null;
+  stopSaveFailed = false;
   #value: LanSettings = { version: 1, enabled: false, address: '', port: 4176, devices: {} };
   constructor(root: string) {
     this.path = join(root, 'lan-control.json');
@@ -64,12 +65,16 @@ export class LanControlStore {
   removeDevice(id: string) { if (!this.#value.devices[id]) return; const devices = { ...this.#value.devices }; delete devices[id]; this.save({ ...this.#value, devices }); }
   stop() {
     this.#value.enabled = false;
-    try { this.save(this.#value); } catch { this.error = 'LAN操作は停止しましたが、OFFの保存に失敗しました。'; }
+    try { this.save(this.#value); }
+    catch {
+      this.stopSaveFailed = true;
+      this.error = 'LAN操作は停止しましたが、OFFの保存に失敗しました。';
+    }
   }
   private port(value: unknown): number { if (!Number.isInteger(value) || Number(value) < 1024 || Number(value) > 65535) return fail('INVALID'); return Number(value); }
   private save(value: LanSettings) {
     if (!this.available) fail('UNAVAILABLE');
-    try { writePrivateFileSync(this.path, JSON.stringify(value, null, 2) + '\n'); this.#value = structuredClone(value); this.error = null; }
+    try { writePrivateFileSync(this.path, JSON.stringify(value, null, 2) + '\n'); this.#value = structuredClone(value); this.error = null; this.stopSaveFailed = false; }
     catch { fail('UNAVAILABLE'); }
   }
 }

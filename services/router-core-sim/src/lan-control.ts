@@ -60,6 +60,7 @@ export class LanControl {
     try { selectors = [...this.local.options.control.engine.buses.values()].filter(bus => bus.selector).map(bus => ({ selectorId: this.local.state.publicBusId(bus.id), name: bus.label })); }
     catch { this.#error ??= '外部操作の機器登録・Bus別名を利用できません。登録ファイルを確認してください。'; }
     return { enabled: settings.enabled, address: settings.address, port: settings.port, addresses: this.addresses(), listening: this.#api?.available ?? false,
+      stopSaveFailed: this.store.stopSaveFailed,
       error: this.#error ?? this.store.error ?? this.secrets.error, fingerprint: this.secrets.fingerprint(), protectionWarning: this.secrets.protectionWarning,
       state: this.local.options.control.state,
       selectors,

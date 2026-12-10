@@ -11,7 +11,8 @@ class Element {
   append(...values: any[]) { this.children.push(...values); }
   replaceChildren() { this.children = []; }
   addEventListener(type: string, callback: (...args: any[]) => any) { this.listeners.set(type, callback); }
-  showModal() { this.open = true; }
+  show() { this.open = true; }
+  querySelector() { return { focus() {} }; }
   close() { this.open = false; this.listeners.get("close")?.(); }
   emit(type: string) { this.listeners.get(type)?.({ preventDefault() {} }); }
 }
@@ -20,9 +21,9 @@ test("desktop external UI displays token once, manages individual B grants and r
   const elements = new Map<string, Element>(), $ = (id: string) => { if (!elements.has(id)) elements.set(id, new Element()); return elements.get(id)!; };
   const requests: any[] = [], documentEvents = new Map<string, () => void>(), timers: Array<() => void> = [];
   let state = "SETUP", permissions: string[] = [], readDisplayNames = false, revoked = false, stopSaveFailed = false, enabled = false, statusFails = false;
-  const document: any = { hidden: false, activeElement: null, getElementById: $, querySelector: () => ({ content: "fake-desktop-nonce" }),
+  const document: any = { dispatchEvent() {}, hidden: false, activeElement: null, getElementById: $, querySelector: () => ({ content: "fake-desktop-nonce" }),
     addEventListener: (name: string, callback: () => void) => documentEvents.set(name, callback), createElement: () => new Element(), createTextNode: (text: string) => ({ textContent: text }) };
-  const context: any = { document, window: { addEventListener() {} }, setTimeout: (fn: () => void) => { timers.push(fn); return timers.length; }, clearTimeout() {},
+  const context: any = { document, AbortSignal, CustomEvent, window: { addEventListener() {} }, setTimeout: (fn: () => void) => { timers.push(fn); return timers.length; }, clearTimeout() {},
     fetch: async (_url: string, options: any) => {
       const input = JSON.parse(options.body); requests.push({ input, headers: options.headers });
       if (input.action === "status" && statusFails) throw new Error("Synthetic status failure");

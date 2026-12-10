@@ -84,7 +84,7 @@ test('8 × 20 selector controls preserve DOM, focus and form edits across 60-per
   f.panels.emit('click', f.buttons()[2]); assert.equal(f.calls.at(-1).operation, 'SWITCH');
 });
 
-test('SETUP form exposes settings and excludes groups/selectors as sources; READY locks structure', () => {
+test('SETUP form exposes settings and excludes groups/selectors as sources; READY locks structure', async () => {
   const f = fixture(); assert.equal(f.members.children.length, 3);
   f.form.elements.name.value = 'Observer'; f.form.elements.output.value = '3'; f.form.elements.outputMode.value = 'DUAL_MONO';
   f.form.elements.mode.value = 'ADDITIVE'; f.form.elements.fadeMs.value = '500'; f.members.children[0].children[0].checked = true;
@@ -92,7 +92,7 @@ test('SETUP form exposes settings and excludes groups/selectors as sources; READ
   f.snapshot.state = 'READY'; f.render(f.snapshot); assert.equal(f.submit.disabled, true);
   f.form.emit('submit'); assert.equal(f.calls.length, 0);
   f.snapshot.state = 'SETUP'; f.render(f.snapshot); f.form.elements.selectorId.value = 'selector-0'; f.form.elements.selectorId.emit('change');
-  assert.equal(f.form.elements.name.value, 'Selector 0'); f.remove.emit('click'); assert.equal(f.calls.at(-1).type, 'REMOVE_OUTPUT_SELECTOR');
+  assert.equal(f.form.elements.name.value, 'Selector 0'); await f.remove.emit('click'); assert.equal(f.calls.at(-1).type, 'REMOVE_OUTPUT_SELECTOR');
 });
 
 test('selector master mute visibly toggles without rebuilding controls and remains usable ON AIR', () => {

@@ -9,6 +9,22 @@ import { RecorderManager } from "../services/router-core-sim/src/recorder.ts";
 import { UserProfileStore } from "../services/router-core-sim/src/user-profile-store.ts";
 import { UserSessionRegistry } from "../services/router-core-sim/src/user-session-registry.ts";
 
+test("desktop Scene recall refuses a preview made before Recall Safe changed", () => {
+  const engine = AudioEngine.createDemo(1);
+  const control = new ControlPlane(engine);
+  const bus = engine.buses.get("interview")!;
+  const scene = control.execute({ type: "SAVE_SCENE", name: "Opening" }).data as { id: string };
+  control.execute({ type: "SET_BUS_MASTER", busId: bus.id, db: -12 });
+  const preview = control.execute({ type: "PREVIEW_SCENE", sceneId: scene.id });
+  assert.equal(preview.ok, true);
+  const parameter = control.snapshot().sceneParameters.find(item => item.parameter === `bus.${bus.id}.masterDb`)!;
+  assert.equal(control.execute({ type: "SET_RECALL_SAFE", parameter: parameter.parameter, safe: true }).ok, true);
+  const recall = { type: "RECALL_SCENE", sceneId: scene.id, confirmed: true } as const;
+  assert.equal(control.execute({ ...recall, expectedRevision: preview.revision }).code, "STALE_STATE");
+  assert.equal(control.execute({ ...recall, expectedRevision: control.revision }).ok, true);
+  assert.equal(bus.masterDb, -12);
+});
+
 test("ON AIR Scene recall keeps approval, Trusted, receiver ownership, and structural locks", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "dbr-scene-header-"));
   const engine = AudioEngine.createDemo(1);
