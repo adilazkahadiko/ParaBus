@@ -13,7 +13,7 @@
 起動時に依存の自動インストールは行いません。ZIP版の手順は[README](../README.ja.md#windows用zip)を参照してください。
 
 どちらの起動方法でも、Botは未接続で待機します。PBアイコンの **Discord Bot設定を開く** または
-操作画面の **SETUP → BOTS** から設定し、保存後に対象Botの **接続** を押してください。
+操作画面の **SETUP → Bot → BOTS** から設定し、保存後に対象Botの **接続** を押してください。
 **使用** にチェックが入っていても、設定保存・起動・ParaBus本体再起動だけではDiscordへ接続しません。
 
 通知領域のアイコンでは次の操作ができます。
@@ -42,7 +42,7 @@ Core・Discord接続・ランチャーを終了します。ブラウザーのタ
 
 ## 設定を変更する場合
 
-通知領域のPBアイコンから **Discord Bot設定を開く** を選ぶか、**SETUP → BOTS** を開きます。
+通知領域のPBアイコンから **Discord Bot設定を開く** を選ぶか、**SETUP → Bot → BOTS** を開きます。
 各Botの **詳細** で名前・役割・Server ID・VC ID・Tokenを入力し、**使用** にチェックを入れて **設定を保存** を押します。
 保存だけでは接続中Botの状態は変わりません。保存済みBotはカードの **接続** / **切断** で個別に操作します。
 接続エラー・再接続中は **接続** が **復旧** になり、確認後に1回だけ切断して再接続します。
@@ -69,7 +69,7 @@ Bot Rack JSON、ログ、Gitには含まれません。
 
 ## 複数Bot / RX最大24・TX最大22・合計最大24を設定する
 
-**SETUP → BOTS** で **＋ RX+TX**、**＋ RX** または **＋ TX** を押します。各Botの **詳細** で名前・役割・
+**SETUP → Bot → BOTS** で **＋ RX+TX**、**＋ RX** または **＋ TX** を押します。各Botの **詳細** で名前・役割・
 Server ID・VC ID・Tokenを入力します。TX / RX+TXでは **TX MODE** のMONO / STEREOも選びます。
 内部Profile IDは固定で、画面から編集しません。RX+TXは受信枠・送信枠を各1つ使い、合計では1台と数えます。
 
@@ -101,10 +101,10 @@ DISCORD_BOT_TOKEN_TX_IFB01=IFB TX Botのトークン
 {"id":"TX_IFB01","label":"TX IFB","role":"TX","txSubtype":"IFB","txAudioMode":"MONO","tokenEnv":"DISCORD_BOT_TOKEN_TX_IFB01","guildId":"...","voiceChannelId":"...","enabled":true}
 ```
 
-トークンをJSONへ直接書かないでください。保存・接続後は **SETUP → BOTS** の各カードで、接続先と
+トークンをJSONへ直接書かないでください。保存・接続後は **SETUP → Bot → BOTS** の各カードで、接続先と
 **接続中** / **未接続** / **接続エラー** などの状態を確認します。全BotのREADY台数と設定台数は **STATUS → DISCORD** の
 `n / N READY`、各BotのSTATE・PING・TX / RECONNECTは **STATUS → STATS → BOTS** で確認します。
-操作画面のタブは **MIX / ROUTE / STATUS / SESSION / SETUP** です。接続・切断・復旧の操作は **SETUP → BOTS** で行います。
+操作画面のタブは **MIX / ROUTE / STATUS / SESSION / SETUP** です。接続・切断・復旧の操作は **SETUP → Bot → BOTS** で行います。
 
 ## コマンドから起動する場合
 
@@ -128,7 +128,7 @@ TX BotはSelf Deafで送信だけ、DUPLEX BotはSelf Mute / DeafともOFFで送
 Discordで誰かが話すと、そのユーザー専用のチャンネルとメーターが自動で追加されます。新しい
 ユーザーのVC送信レベルは安全のため `-12 dB` から始まります。
 
-全BotのREADY台数と設定台数は **STATUS → DISCORD** の `n / N READY`、個別の接続状態は **SETUP → BOTS** の各カードで確認します。
+全BotのREADY台数と設定台数は **STATUS → DISCORD** の `n / N READY`、個別の接続状態は **SETUP → Bot → BOTS** の各カードで確認します。
 MIX上部の **RX BOT** は表示対象の受信Botを示し、全Botの接続数とは区別します。
 接続できない場合は、各BotのServer ID・VC ID・Tokenの設定済み状態と接続権限を確認してください。
 参加者の受信品質は **STATUS → STATS → USERS** のPACKETS・QUALITY・QUEUE・LASTで確認できます。

@@ -1,7 +1,7 @@
 ParaBus 実行用ZIPの対応ソースと第三者表記
 
 このファイルは実行用ZIPに同梱する案内です。
-使用した実行ファイルの版・SHA-256は同梱のcomponent-provenance.jsonを参照してください。
+beta.12の対応ソースのコミットと、同梱実行ファイルの出自・SHA-256はcomponent-provenance.jsonを参照してください。
 アプリの表示commitだけで、同梱EXE・DLLのすべてを再ビルドしたとは表示しません。
 
 提供するソース

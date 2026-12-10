@@ -273,3 +273,7 @@ beta.9からnpm依存・音声native・同梱Node.js（22.23.4）の変更はあ
 ## Windowsベータ版 beta.9 の配布準備（2026-12-04）
 
 beta.8からnpm依存・音声native・同梱Node.js（22.23.4）の変更はありません。TLS証明書はNode標準cryptoで生成し、依存を追加していません。元のLICENSE/NOTICEと対応ソースを引き続き同梱します。davey/Cargo.lockを含む対応ソースとnative入力のhash検証も必須です。Stream Deckプラグインv0.2.0は別リポジトリ・別配布で、対応ソースのv0.2.0タグURLをパッケージのSOURCE.txtに記載します。タグ作成/公開は別途行います。
+
+## Windowsベータ版 beta.12 の配布（2026-12-10）
+
+beta.12はbeta.11のnpm依存・音声native・同梱Node.js（22.23.4）を引き継ぎます。対応ソース、元のLICENSE/NOTICE、davey/Cargo.lock、部品の出自とSHA-256を同梱します。
