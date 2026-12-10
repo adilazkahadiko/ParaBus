@@ -314,6 +314,9 @@ function finishConfirmation(confirmed, restoreFocus = true) {
   pendingConfirmation = undefined;
   document.querySelector("main").inert = !controlReady();
   document.querySelector(".desktop-nav").inert = false;
+  document.querySelector(".console-recovery").inert = false;
+  document.querySelector(".console-footer").inert = false;
+  elements.applicationControl.inert = false;
   document.body.classList.remove("confirming");
   if (confirmDialog.open) confirmDialog.close();
   const origin = pending.origin;
@@ -337,6 +340,9 @@ function confirmOperation(message, readTarget) {
     confirmDialog.show();
     document.querySelector("main").inert = true;
     document.querySelector(".desktop-nav").inert = true;
+    document.querySelector(".console-recovery").inert = true;
+    document.querySelector(".console-footer").inert = true;
+    elements.applicationControl.inert = true;
     document.body.classList.add("confirming");
     confirmDialog.querySelector('[value="cancel"]').focus({ preventScroll: true });
   });
@@ -3367,6 +3373,7 @@ function renderRecovery() {
 }
 
 document.querySelector("#console-recovery-action").addEventListener("click", () => {
+  if (pendingConfirmation) return;
   if (sessionExpired) location.reload();
   else if (controlReady()) elements.statusOpenRecovery.click();
 });
