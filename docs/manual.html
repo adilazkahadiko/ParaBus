@@ -160,7 +160,7 @@
 
       <section id="settings" data-search-section>
         <h2>設定ページの使い方</h2>
-        <p>beta.10からbeta.11へは、旧版の「Bot設定を書き出し（Tokenなし）」→通常終了→新しい専用フォルダーへ展開→Botタブで読み込み→Token再入力/保存の順で更新します。引き継げるのはBot設定だけです。音声機器・経路・Scene・外部操作・LAN設定は作り直し、.envなどの設定ファイルは手動コピーしません。保存したミックスの状態と承認の記憶も新しいフォルダーでは空から始まるので、参加者を承認し直してください。詳しくはREADME.ja.mdの「更新」を参照してください。</p>
+        <p>beta.11からbeta.12へは、旧版の「Bot設定を書き出し（Tokenなし）」→通常終了→新しい専用フォルダーへ展開→Botタブで読み込み→Token再入力/保存の順で更新します。引き継げるのはBot設定だけです。音声機器・経路・Scene・外部操作・LAN設定は作り直し、.envなどの設定ファイルは手動コピーしません。保存したミックスの状態と承認の記憶も新しいフォルダーでは空から始まるので、参加者を承認し直してください。詳しくはREADME.ja.mdの「更新」を参照してください。</p>
         <p>SETUPは「音声機器」「Bot」「外部操作」「アプリ・データ」の4タブです。旧POST設定とToken保護の警告はタブの上に表示します。機器・経路は音声機器/ROUTE、BotはBotタブ、機器ごとの許可と接続コードは外部操作タブ、PORT・参加者データ・本体の再起動/終了はアプリ・データにあります。MAIN OUTPUT TESTは音声機器タブの下で折りたたんでいます。各欄の保存は独立しており、別のタブの未保存変更は保存しません。</p>
         <table><thead><tr><th>項目</th><th>内容</th></tr></thead><tbody>
           <tr><td>PROFILE ID</td><td>ParaBus内でBotを識別する英数字・<code>_</code>・<code>-</code>の名前</td></tr>
@@ -231,12 +231,12 @@
 
       <section id="screen" data-search-section>
         <h2>画面の見方</h2>
-        <p>操作画面はMIX・ROUTE・STATUS・SESSION・SETUPへ統一しました。実装ファイルは<code>index.html / app.js / styles.css</code>です。操作画面は<code>/</code>から開いてください。<code>/index.html</code>からも<code>/</code>へ移動します。</p>
+        <p>操作画面はMIX・ROUTE・STATUS・SESSION・SETUPの5画面です。共通ヘッダーの「緊急停止」は確認ダイアログを開いている間も操作できます。状態の受信が途切れると前回値であることを表示します。</p>
         <table><thead><tr><th>画面</th><th>詳細操作の場所</th></tr></thead><tbody>
-          <tr><td>MIX</td><td>参加者検索、受信INメーター、ALLOW、VC Bus送信ON/OFF・音量、CUE、全VC Master。VC Master名を押すと、そのVCの参加者へ表示を切り替えます。</td></tr>
-          <tr><td>ROUTE</td><td>VC Bus・GROUP・参加者Direct Out → Main OUTのマトリクス。Input Ch → TX Botのマトリクス（MONO / STEREO）。送信音量・ON/OFFはMIXのTX MASTERSで操作します。送信先VCはSETUP → Botの設定で指定します。</td></tr>
+          <tr><td>MIX</td><td>参加者検索、8／12／16chのバンク、受信INメーター、ALLOW、VC Bus送信ON/OFF・音量、CUE、固定のMaster欄。VC Master名を押すと、そのVCの参加者へ表示を切り替えます。</td></tr>
+          <tr><td>ROUTE</td><td>VC Bus・GROUP・参加者Direct Out → Main OUTのマトリクス。Input Ch → TX Botのマトリクス（MONO / STEREO）。送信音量・ON/OFFはMIXのTX MASTERSで操作します。送信先VCはSETUP → Botの設定で指定します。マトリクスの交点は矢印キーで移動できます。</td></tr>
           <tr><td>STATUS</td><td>Main/Cue・Bot/User・録音状態、イベントのlevel/text検索と確認付き消去、Support Bundle。<strong>詳細診断</strong>でCPU・メモリ・ネットワーク・RX/TX・Rust Shadow情報。</td></tr>
-          <tr><td>SESSION</td><td>録音対象選択・開始/停止、Scene保存/上書き/削除、変更を確認して適用、検索付き<strong>Recall Safe</strong>。</td></tr>
+          <tr><td>SESSION</td><td>種類別の録音対象選択・開始/停止、Scene保存/上書き/削除、変更プレビューを確認して適用、検索付き<strong>Recall Safe</strong>。</td></tr>
           <tr><td>SETUP</td><td>「音声機器」（Main/Cue/Input・MAIN OUTPUT TEST）、「Bot」（BOTS）、「外部操作」（このPC・別PCの状態と共通の機器一覧）、「アプリ・データ」（PORT・参加者データ・本体再起動／終了）の4タブ。警告はタブの上に表示します。</td></tr>
         </tbody></table>
         <p>SETUPのタブはクリック、左右矢印、Home/Endで切り替えられます。最後に開いたタブをブラウザーに保存し、利用できなければ「音声機器」を開きます。未保存のタブには「●」を表示します。切り替えても入力は消えません。Bot、PORT、メインUIのLAN公開はそれぞれの保存ボタンで保存します。</p>

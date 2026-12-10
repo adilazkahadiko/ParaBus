@@ -25,8 +25,8 @@ Before operating a Bot or recording, read the [operator privacy and data handlin
 
 beta.10 candidate checks (2026-12-07/08): restart restore of VC Bus / GROUP settings, remembered approvals, approval reset and per-participant HPF / COMP passed in an isolated simulation of the same ZIP (simulated participants, no real Discord). The user confirmed COMP preset listening and post-master OUT meters on real hardware. Restore with real Discord bots and voice channels has not been tested. The beta.9 two-PC checks (2026-12-04) also passed. See [test scope](docs/BETA.txt).
 
-beta.11 puts the vertical post-MASTER/LIMITER OUT meter (dBFS) next to gain (dB) in MIX. It also reorganizes the status and safety controls, recording and Scene confirmation in SESSION, and the four SETUP tabs and shared CUE channel selection.
-The UI changes landed in public main commit b9988b768754b8a93f012d42be573d8542368731 (PR #48). The PR passed Windows CI and exercised recording, Scenes, shared CUE and metering in an isolated UI with silent test outputs. See [test scope](docs/BETA.txt) for the isolated package checks. Live Discord, physical CUE and other hardware audio paths including SoundGrid/LV1, listening to recorded WAVs, sustained operation, and migration of real settings were not tested for beta.11. [PR #48 test record](https://github.com/adilazkahadiko/ParaBus/pull/48).
+beta.12 updates the shared header and all five views: MIX, ROUTE, STATUS, SESSION and SETUP. Emergency stop stays available during confirmation. When state updates stop, the console marks the displayed values as last known. MIX has participant channel banks and a fixed Master pane. ROUTE supports arrow-key navigation and returns focus after confirmation. SESSION groups recording targets by type and previews Scene changes. SETUP retains available selections when refreshing the device list.
+PR #50 passed Windows CI and exercised recording, Scenes, shared CUE and safety controls with synthetic audio and silent test outputs. The candidate ZIP was checked in isolation with an empty Bot configuration and Mock output, including ParaBus.exe startup, navigation across all five views and four SETUP tabs, and normal shutdown. The owner reported seeing no issues in their trial. Individual results are unavailable for live Discord RX/TX, physical audio paths (ASIO/WASAPI, CUE, SoundGrid/LV1), listening to recorded WAVs, live LAN or external-device operation, sustained operation, and migration of real settings. [Test scope](docs/BETA.txt) · [PR #50 test record](https://github.com/adilazkahadiko/ParaBus/pull/50)
 
 ## Features
 
@@ -52,18 +52,18 @@ and [Discord bot setup](docs/DISCORD_RX.md).
 
 ## Download
 
-**Windows x64 beta: [v0.1.0-beta.11](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.11)**
+**Windows x64 beta: [v0.1.0-beta.12](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.12)**
 
-Guide updated 2026-12-08 (Japan time).
+Guide updated 2026-12-10 (Japan time).
 
-[Download ParaBus-windows-x64-v0.1.0-beta.11.zip](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.11/ParaBus-windows-x64-v0.1.0-beta.11.zip) ·
-[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.11/SHA256SUMS.txt)
+[Download ParaBus-windows-x64-v0.1.0-beta.12.zip](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.12/ParaBus-windows-x64-v0.1.0-beta.12.zip) ·
+[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.12/SHA256SUMS.txt)
 
 The ZIP includes Node.js, corresponding source and third-party notices. Extract it into a new folder.
 
 GitHub's "Source code (zip)" is the development source, not a runnable app.
 
-beta.10 uses the same plugin as beta.9. LAN connections and selector buttons require [Stream Deck plugin v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0). It stores tokens with Windows DPAPI; reverting to v0.1.3 requires entering the key again.
+beta.12 continues to use the same plug-in. LAN connections and selector buttons require [Stream Deck plugin v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0). It stores tokens with Windows DPAPI; reverting to v0.1.3 requires entering the key again.
 
 ## Requirements
 
@@ -106,30 +106,30 @@ or `start-router.command` (macOS).
 
 Bots start disconnected. Configure them in SETUP and press **接続** (Connect) for each bot.
 
-To quit, use **SETUP → ParaBus を終了** on the PC running ParaBus. Settings lock must be off,
+To quit, use **SETUP → アプリ・データ → ParaBus を終了** on the PC running ParaBus. Settings lock must be off,
 ParaBus must not be in FAULT, and recording must be stopped with all files saved. Closing the browser tab does not quit ParaBus,
 and it cannot be shut down from another PC on the LAN.
 
 ## Updating
 
-beta.11 uses the same dependencies, native audio components and Node.js 22.23.4 as beta.10.
+beta.12 uses the same dependencies, native audio components and Node.js 22.23.4 as beta.11.
 
 By default, settings and `.env` are stored in the app folder. Extracting a new version into a new folder
 starts with an empty Bot list; settings from the old folder are not imported automatically.
 Protect backups of settings and recordings in an encrypted location accessible only to you.
-For beta.10 to beta.11, use the Bot export/import procedure below. Do not manually copy `.env` or other settings files. Keep the original production folder.
+For beta.11 to beta.12, use the Bot export/import procedure below. Do not manually copy `.env` or other settings files. Keep the original production folder.
 On Windows, Bot tokens are encrypted in `.env`. Re-enter tokens when copying settings to another PC or Windows account.
 
 If both versions provide these export/import controls, transfer Bot profiles using the UI on the PC running ParaBus:
 
-1. In the old version, open **SETUP → BOTS** and choose **Bot設定を書き出し（Tokenなし）** (Export Bot settings without tokens).
+1. In the old version, open **SETUP → Bot → BOTS** and choose **Bot設定を書き出し（Tokenなし）** (Export Bot settings without tokens).
    The exported JSON contains Bot names, roles and Server / VC IDs, but no tokens. Keep it private.
    Have each Bot's token available from your own secure records; ParaBus cannot display saved tokens again.
 2. Quit the old version after recording has stopped and all files have been saved. Extract the new version into a new, dedicated folder.
    Never extract over the old production folder.
 3. Open the new version and choose **SETUP → Bot tab → Bot設定を読み込み** (Import Bot settings).
    Select the exported JSON and confirm the replacement of the editable Bot list. Importing does not save settings or connect bots.
-4. Open **詳細** (Details) for each Bot, re-enter its token and check its role and Server / VC IDs, then press **設定を保存** (Save settings).
+4. Open **詳細** (Details) for each Bot, re-enter its token and check its role, Server / VC IDs and MONO / STEREO setting, then press **設定を保存** (Save settings).
    Connect each Bot manually with **接続** (Connect) when ready.
 
 This export transfers only Bot profiles. Recreate audio devices, routing, Scenes, external devices/keys, LAN scopes
