@@ -29,6 +29,9 @@ export function mountExternalControl(localSettingsAvailable, fetchRequest = fetc
   $("external-control-token-close").addEventListener("click", clearToken);
   window.addEventListener("pagehide", clearToken);
   document.addEventListener("visibilitychange", () => { if (document.hidden) clearToken(); });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && dialog.open) clearToken();
+  });
   async function post(payload) {
     const response = await fetchRequest("/api/external-control", { method: "POST", cache: "no-store",
       headers: { "content-type": "application/json", "x-dbr-session-nonce": nonce }, body: JSON.stringify(payload), signal: AbortSignal.timeout(4000) });

@@ -221,6 +221,7 @@ const elements = {
 
 const stripRefs = new Map();
 const approvalRows = new Map();
+const emptyStripRefs = new Map();
 let mixSlots = [];
 let mixSlotFilter = "";
 let mixBankSize = 0;
@@ -327,6 +328,8 @@ function confirmationIsCurrent() {
 
 function confirmOperation(message, readTarget) {
   if (!controlReady() || pendingConfirmation) return Promise.resolve(false);
+  const tokenDialog = document.querySelector("#external-control-token-dialog");
+  if (tokenDialog.open) tokenDialog.close();
   return new Promise(resolve => {
     pendingConfirmation = { origin: document.activeElement, basis: confirmationBasis(), target: readTarget?.(), readTarget, resolve };
     cancelFaders();
@@ -1279,7 +1282,10 @@ async function applySharedCue() {
   if (snapshot.output?.state !== "READY" || !snapshot.output.selectedDeviceId?.startsWith("pa:") || (snapshot.cueOutput?.state === "READY" && snapshot.cueOutput.selectedDeviceId?.startsWith("pa:")) || snapshot.discord?.txStems?.some(stem => stem.active)) return;
   const output = Number(elements.sharedCueChannel.value), mode = elements.sharedCueMode.value;
   if (!["MONO", "DUAL_MONO"].includes(mode) || elements.sharedCueChannel.value === "" || !Number.isInteger(output) || output < 0 || output + (mode === "MONO" ? 1 : 2) > snapshot.output.activeChannelCount || selectedOutputConflict(snapshot, output, mode, { monitor: true }).length) return;
-  if (!(await confirmOperation(`MainデバイスのOUT ${output + 1}${mode === "DUAL_MONO" ? `/${output + 2}` : ""}をCue専用にしますか？\n本線の出力chと接続先を確認してください。`))) return;
+  const assigned = snapshot.monitorOutput;
+  const previous = assigned ? `OUT ${assigned.leftOutput + 1}${assigned.mode === "DUAL_MONO" ? `/${assigned.leftOutput + 2}` : ""}` : "未割当";
+  const next = `OUT ${output + 1}${mode === "DUAL_MONO" ? `/${output + 2}` : ""}`;
+  if (!(await confirmOperation(`MAIN 共有 CUE · ${snapshot.output.selectedDeviceName}\n${previous} → ${next}\n本線の出力chと接続先を確認してください。`))) return;
   sendCommand({ type: "SET_MONITOR_OUTPUT", output, mode });
 }
 
@@ -1394,17 +1400,6 @@ function renderRouteOverview(currentSnapshot) {
       row.insertCell().append(button);
     }
   }
-  for (const bus of currentSnapshot.buses.filter(bus => Array.isArray(bus.groupSourceIds))) {
-    const row = body.insertRow(), label = document.createElement("th");
-    label.scope = "row"; label.textContent = `${bus.label} · GROUP ${bus.groupSourceIds.length} VC`; row.append(label);
-    appendOutputCells(row, [bus], false, bus.label);
-    const cue = document.createElement("button"); cue.type = "button";
-    cue.textContent = currentSnapshot.monitorSourceId === bus.id ? "✓" : "—";
-    cue.setAttribute("aria-label", `${bus.label} CUE`);
-    cue.disabled = currentSnapshot.emergencyMuted || currentSnapshot.state === "FAULT" || !physicalMonitorReady(currentSnapshot);
-    cue.addEventListener("click", () => sendCommand({ type: "SET_PFL", sourceId: snapshot?.monitorSourceId === bus.id ? null : bus.id }));
-    row.insertCell().append(cue);
-  }
   if (teamBuses.length) {
     const row = body.insertRow();
     row.className = "matrix-team";
@@ -1476,6 +1471,17 @@ function renderRouteOverview(currentSnapshot) {
     if (expandedRouteVcs.has(voiceRoute.key)) {
       for (const channel of currentSnapshot.channels.filter(channel => channel.kind === "DiscordUser" && channel.currentVoiceChannelId === voiceRoute.voiceChannelId)) appendDirectRow(channel);
     }
+  }
+  for (const bus of currentSnapshot.buses.filter(bus => Array.isArray(bus.groupSourceIds))) {
+    const row = body.insertRow(), label = document.createElement("th");
+    label.scope = "row"; label.textContent = `${bus.label} · GROUP ${bus.groupSourceIds.length} VC`; row.append(label);
+    appendOutputCells(row, [bus], false, bus.label);
+    const cue = document.createElement("button"); cue.type = "button";
+    cue.textContent = currentSnapshot.monitorSourceId === bus.id ? "✓" : "—";
+    cue.setAttribute("aria-label", `${bus.label} CUE`);
+    cue.disabled = currentSnapshot.emergencyMuted || currentSnapshot.state === "FAULT" || !physicalMonitorReady(currentSnapshot);
+    cue.addEventListener("click", () => sendCommand({ type: "SET_PFL", sourceId: snapshot?.monitorSourceId === bus.id ? null : bus.id }));
+    row.insertCell().append(cue);
   }
   if (!routes.length && !localInputs.length && !currentSnapshot.buses.some(bus => Array.isArray(bus.groupSourceIds))) {
     const empty = document.createElement("p");
@@ -2338,6 +2344,24 @@ function renderParticipants(currentSnapshot, bot, showAll) {
     refs.node.hidden = !bankIds.has(id);
     refs.node.style.gridColumn = refs.node.hidden ? "" : String(index - bankStart + 1);
     renderParticipant(channel, refs, index, currentSnapshot, bus);
+  });
+  for (const [id, placeholder] of emptyStripRefs) {
+    if (!bankIds.has(id) || byId.has(id)) {
+      placeholder.remove();
+      emptyStripRefs.delete(id);
+    }
+  }
+  for (const { id } of mixSlots.slice(bankStart, bankEnd)) {
+    if (byId.has(id) || emptyStripRefs.has(id)) continue;
+    const placeholder = document.createElement("div");
+    placeholder.className = "empty-strip";
+    placeholder.textContent = "空き";
+    elements.participants.append(placeholder);
+    emptyStripRefs.set(id, placeholder);
+  }
+  mixSlots.slice(bankStart, bankEnd).forEach(({ id }, index) => {
+    const placeholder = emptyStripRefs.get(id);
+    if (placeholder) placeholder.style.gridColumn = String(index + 1);
   });
 
   elements.mixBankPrev.disabled = mixBankIndex === 0;

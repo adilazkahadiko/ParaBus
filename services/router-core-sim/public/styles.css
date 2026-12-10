@@ -1764,8 +1764,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .status.lan-access-badge, #lan-control-badge { position: absolute; right: 16px; bottom: 3px; top: auto; min-height: 24px; pointer-events: none; }
 .console-recovery { min-height: 36px; padding: 3px 16px; display: flex; align-items: center; gap: 12px; color: #f1cd8d; font-size: 13px; }
 .console-recovery button { min-height: 28px; padding: 2px 10px; }
-.control-stale .signal-grid > div:not(:first-child):not(:has(#external-control-status)) dd::before,
-.control-stale .status-cards strong::before { content: "前回 · "; }
+.control-stale .signal-grid > div:not(:first-child):not(:has(#external-control-status)) dd::before { content: "前回 · "; }
 .control-stale .participants .meter-track, .control-stale .compact-master-meter { opacity: .55; }
 .control-stale .mix-masters::after { content: "前回の計器値"; color: #f1cd8d; position: absolute; bottom: 4px; left: 12px; }
 .control-unavailable #mix-view, .control-unavailable #route-view { cursor: default; }
@@ -1841,9 +1840,6 @@ body.confirming .console-recovery, body.confirming #application-control { pointe
 .master-detail summary { width: max-content; cursor: pointer; }
 .mix-masters summary { min-height: 24px; padding: 3px 2px; }
 .compact-master-meter { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 8px; align-items: center; }
-.compact-master-meter > span { height: 6px; display: block; border-radius: 2px; background: linear-gradient(to right, #45d48a var(--level), #292f35 var(--level)); }
-.compact-master-meter > span.near-peak { background: linear-gradient(to right, #ffc857 var(--level), #292f35 var(--level)); }
-.compact-master-meter > span.clipping { background: #ff5e6c; }
 .compact-master-meter > output { text-align: right; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mix-masters .tx-mix-strip > .vc-master-meter { grid-column: 1 / -1; }
 .mix-masters .tx-mix-strip .vc-master-fader { writing-mode: horizontal-tb; direction: ltr; width: 100%; height: 24px; cursor: ew-resize; }
@@ -1946,7 +1942,6 @@ body.confirming .console-recovery, body.confirming #application-control { pointe
 .route-matrix .matrix-crosspoint.assigned { color: var(--blue); }
 #output-selectors .output-selector-panel { background: #151a1e; border-radius: 4px; }
 .health-paths { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.health-paths .status-application-detail { display: none; }
 .status-content { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .status-content > :is(.status-overview, .health-grid) { grid-column: 1 / -1; }
 .status-overview { align-items: start; min-height: 96px; border-radius: 4px; background: #1a2228; }
@@ -1995,3 +1990,20 @@ body.confirming .console-recovery, body.confirming #application-control { pointe
 #mix-roster-count { color: var(--muted); font-size: 12px; font-weight: 600; }
 #mix-selector-options .output-selector-panel > :is(meter, span, small, label, button[data-mute], button[data-limiter], button[data-cue]) { display: none; }
 #console-confirm { max-height: min(65dvh, 540px); overflow: auto; }
+
+.masthead .desktop-nav button, .safety-actions button { font-size: 13px; letter-spacing: normal; }
+#application-control:not(.danger) { color: #edf1f3; border-color: #75818a; }
+.mix-toolbar #mix-bot-filter { min-height: 32px; padding: 3px 6px; width: min(22vw, 202px); border: 1px solid #75818a; color: #edf1f3; background: #151a1e; border-radius: 3px; }
+#mix-view .participant-scope { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mix-view .bus-send-toggle.on { border-color: #5799ab; background: #17333e; color: #b8ecfc; }
+#mix-view .bus-send-toggle.off { border-color: #75818a; background: #20272d; color: #edf1f3; }
+#mix-view .empty-strip { align-self: stretch; border: 1px dashed var(--line); border-radius: 3px; padding: 8px; color: var(--muted); font-size: 12px; }
+#route-view #output-selectors { padding: 12px; }
+#route-view #output-selectors > p { margin-block: 4px 8px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.health-paths [data-status-application] { display: none; }
+#setup-panel-audio .shared-cue-fields { grid-area: 2 / 1; }
+#setup-panel-audio .shared-cue > .io-actions { grid-area: 2 / 2; justify-self: start; }
+@media (max-width: 850px) {
+  #setup-panel-audio .shared-cue { grid-template-columns: minmax(0, 1fr); }
+  #setup-panel-audio .shared-cue :is(.shared-cue-fields, .io-actions) { grid-area: auto; grid-column: 1; }
+}
