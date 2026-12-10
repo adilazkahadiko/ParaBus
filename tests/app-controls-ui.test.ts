@@ -12,7 +12,7 @@ test("local app shutdown button confirms, respects live/recording locks and send
     shutdownRequested: false, restartRequested: false, reconnectTimer: 0,
     elements: { restartRouter: { disabled: false }, restartDetail: { textContent: "" }, shutdownRouter: { disabled: false, addEventListener: (_type: string, handler: () => Promise<void>) => click = handler } },
     desktopJsonHeaders: { "x-dbr-session-nonce": "test-nonce" },
-    confirm: () => false, clearTimeout() {}, showNotice() {},
+    confirmOperation: () => false, clearTimeout() {}, showNotice() {},
     fetch: async (url: string, options: any) => { requests.push({ url, options }); return { ok: true, json: async () => ({ ok: true }) }; },
   };
   const render = script.indexOf("function renderRestart(");
@@ -27,7 +27,7 @@ test("local app shutdown button confirms, respects live/recording locks and send
   assert.match(context.elements.restartDetail.textContent, /このPCからのみ/);
   context.localSettingsAvailable = true; repaint(); await click();
   assert.equal(requests.length, 0, "cancel/locked/remote buttons never send requests");
-  context.confirm = () => true;
+  context.confirmOperation = () => true;
   await click();
   assert.equal(requests.length, 1); assert.equal(requests[0].url, "/api/shutdown");
   assert.equal(requests[0].options.headers["x-dbr-session-nonce"], "test-nonce");

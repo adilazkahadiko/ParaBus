@@ -718,7 +718,7 @@ export type ControlCommand =
   | { type: "SET_USER_TRUSTED"; channelId: string; trusted: boolean; confirmed?: boolean }
   | { type: "RESET_REMEMBERED_APPROVALS"; confirmed?: boolean }
   | { type: "SET_RECEIVER_OWNER"; guildId: string; voiceChannelId: string; profileId: string; expectedCurrentOwner: string | null; expectedReceiverGeneration: number; confirmed?: boolean }
-  | { type: "SET_VC_SEND"; channelId: string; busId: string; db?: number; mute?: boolean }
+  | { type: "SET_VC_SEND"; channelId: string; busId: string; db?: number; mute?: boolean; participant?: { discordUserId: string; sessionGeneration: number; approvalRevision: number } }
   | { type: "SET_BUS_MASTER"; busId: string; db: number }
   | { type: "SET_BUS_MUTE"; busId: string; mute: boolean }
   | { type: "SET_BUS_OUTPUT"; busId: string; output: number; mode?: "MONO" | "DUAL_MONO"; allowCollision?: boolean; confirmed?: boolean }
@@ -746,7 +746,7 @@ export type ControlCommand =
   | { type: "EMERGENCY_MUTE"; active: false; confirmed?: boolean; expectedEmergencyEpoch: number }
   | { type: "SAVE_SCENE"; name: string; sceneId?: string; confirmed?: boolean }
   | { type: "PREVIEW_SCENE"; sceneId: string }
-  | { type: "RECALL_SCENE"; sceneId: string; confirmed?: boolean }
+  | { type: "RECALL_SCENE"; sceneId: string; confirmed?: boolean; expectedRevision?: number }
   | { type: "DELETE_SCENE"; sceneId: string; confirmed?: boolean }
   | { type: "SET_RECALL_SAFE"; parameter: string; safe: boolean }
   | { type: "CLEAR_EVENT_LOG"; confirmed?: boolean }

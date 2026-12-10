@@ -68,7 +68,7 @@ test('unified external UI has one device list, complete settings and preserves s
     if (body.action === 'stop') { local.enabled = false; lan.enabled = false; }
     return { ok: true, json: async () => ({ ok: true, data: state }) };
   };
-  const context: any = { document: { hidden: false, getElementById: $, querySelector: () => ({ content: 'synthetic-nonce' }), addEventListener() {}, createElement: () => new El(), createTextNode: (text: string) => Object.assign(new El(), { textContent: text }) },
+  const context: any = { AbortSignal, CustomEvent, document: { dispatchEvent() {}, hidden: false, getElementById: $, querySelector: () => ({ content: 'synthetic-nonce' }), addEventListener() {}, createElement: () => new El(), createTextNode: (text: string) => Object.assign(new El(), { textContent: text }) },
     window: { addEventListener() {} }, fetch, setTimeout: () => 1, clearTimeout() {}, confirm: (text: string) => { confirmations.push(text); return confirmValue; }, Option: class extends El { constructor(text: string, value: string) { super(); this.textContent = text; this.value = value; } } };
   runInNewContext(source('lan-control') + '\n' + source('external-control'), context);
   const controller = context.mountLanControl(true, fetch, {}, { integrated: true }); context.mountExternalControl(true, fetch, controller);

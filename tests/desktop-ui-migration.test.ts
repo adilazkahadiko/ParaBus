@@ -22,13 +22,14 @@ class Element {
   append(...children: Element[]) { this.children.push(...children); }
   replaceChildren(...children: Element[]) { this.children = children; this.textContent = ""; }
   setAttribute() {}
+  matches() { return false; }
   reportValidity() { return true; }
   querySelector(selector: string) { if (!this.fields.has(selector)) this.fields.set(selector, new Element()); return this.fields.get(selector)!; }
   querySelectorAll() { return this.children; }
   get selectedOptions() { return this.children.filter(child => child.value === this.value); }
   addEventListener(type: string, fn: (event: any) => void) { this.listeners.set(type, [...this.listeners.get(type) ?? [], fn]); }
   dispatchEvent(event: any) { for (const fn of this.listeners.get(event.type) ?? []) fn(event); }
-  click() { if (!this.disabled) this.dispatchEvent({ type: "click", target: this }); }
+  async click() { if (!this.disabled) for (const fn of this.listeners.get("click") ?? []) await fn({ type: "click", target: this }); }
 }
 
 function ui(names: string[], overrides: any = {}) {
@@ -38,7 +39,8 @@ function ui(names: string[], overrides: any = {}) {
     settingsDirtySections: new Set(), settingsDirty: false, settingsLoading: false, settingsSaving: false, localSettingsAvailable: true, rustWasapiBusy: false, windowsEndpointInventory: [], setupTestedOutputs: new Set(), botRecoveries: new Map(), document: { createElement: () => new Element(), activeElement: null },
     Option: class extends Element { constructor(text: string, value: string) { super(); this.textContent = text; this.value = value; } }, Event,
     sendCommand: (command: any) => { commands.push(JSON.parse(JSON.stringify(command))); return true; },
-    showNotice: (message: string) => notices.push(message), confirm: () => true, desktopJsonHeaders: { "x-dbr-session-nonce": "test" },
+    controlReady: () => context.socket?.readyState === context.WebSocket?.OPEN,
+    cancelFaders() {}, showNotice: (message: string) => notices.push(message), confirmOperation: (message: string) => context.confirm(message), confirm: (_message: string) => true, desktopJsonHeaders: { "x-dbr-session-nonce": "test" },
     ...overrides,
   };
   runInNewContext(readFileSync(new URL('../services/router-core-sim/public/setup-settings.js', import.meta.url), 'utf8').replace('export function', 'function'), context);
@@ -76,7 +78,7 @@ test("unrelated UI settings save preserves the receiver owner with legacy RX and
   assert.equal(reconnected.ownerProfileId, "RX01");
 });
 
-test("TX matrix assigns and clears Input per Bot without OUT or START commands and locks safely", () => {
+test("TX matrix assigns and clears Input per Bot without OUT or START commands and locks safely", async () => {
   const { context, elements, commands } = ui(["renderTxAssignments", "setTxAssignmentInput", "setSelectOptions", "operateTxAssignment"], {
     socket: { readyState: 1 }, WebSocket: { OPEN: 1 }, txAssignmentSignature: "",
   });
@@ -106,8 +108,8 @@ test("TX matrix assigns and clears Input per Bot without OUT or START commands a
   context.snapshot.state = "SETUP"; context.socket.readyState = 3; context.renderTxAssignments(context.snapshot);
   assert.equal(cell(1, 0).disabled, true); cell(1, 0).click(); assert.equal(commands.length, 3);
   context.socket.readyState = 1; context.renderTxAssignments(context.snapshot);
-  context.confirm = () => false; context.operateTxAssignment("TX1", true); assert.equal(commands.length, 3);
-  context.confirm = () => true; context.operateTxAssignment("TX1", true);
+  context.confirm = () => false; await context.operateTxAssignment("TX1", true); assert.equal(commands.length, 3);
+  context.confirm = () => true; await context.operateTxAssignment("TX1", true);
   assert.deepEqual(commands[3], { type: "START_TX", profileId: "TX1", confirmed: true });
   assert.equal(commands.some(command => ["SET_DIRECT_OUTPUT", "SET_TX_SOURCE", "SET_VC_SEND"].includes(command.type)), false);
 });
@@ -226,6 +228,7 @@ test("Bot, application and LAN-publication saves preserve other editors' unsaved
   elements.appPort.value = '4180'; context.markSettingsDirty('app'); context.markSettingsDirty('bots');
   elements.lanAccessEnabled.checked = true; context.markSettingsDirty('access');
   const botSave = context.saveBotProfiles({ preventDefault() {} });
+  await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(JSON.parse(request.body), { bots: [] });
   finish({ ok: true, json: async () => ({ ok: true, settings: saved }) }); await botSave;
   elements.botProfileList.replaceChildren();
@@ -233,10 +236,12 @@ test("Bot, application and LAN-publication saves preserve other editors' unsaved
   assert.equal(elements.saveBotProfiles.classList.contains('attention'), false); assert.equal(elements.saveApplicationSettings.classList.contains('attention'), true);
   context.markSettingsDirty('bots');
   const appSave = context.saveBotProfiles({ preventDefault() {} }, 'app');
+  await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(JSON.parse(request.body), { bots: [], operator: { port: 4180 } });
   finish({ ok: true, json: async () => ({ ok: true, settings: { ...saved, operator: { port: 4180, lanAccess: false } } }) }); await appSave;
   assert.equal(context.settingsDirtySections.has('bots'), true); assert.equal(elements.lanAccessEnabled.checked, true);
   const accessSave = context.saveBotProfiles({ preventDefault() {} }, 'access');
+  await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(JSON.parse(request.body), { bots: [], operator: { lanAccess: true } });
   finish({ ok: false, json: async () => ({ error: 'Synthetic save failure' }) }); await accessSave;
   assert.equal(context.settingsDirtySections.has('access'), true);
@@ -267,7 +272,7 @@ test("desktop output test tones use live state, stable buttons, and cannot run O
   }
 });
 
-test("TX matrix shows assignment only while the shared MIX action confirms the configured destination", () => {
+test("TX matrix shows assignment only while the shared MIX action confirms the configured destination", async () => {
   const tags: string[] = [], confirmations: string[] = [];
   const { context, elements, commands } = ui(["renderTxAssignments", "operateTxAssignment"], {
     socket: { readyState: 1 }, WebSocket: { OPEN: 1 }, txAssignmentSignature: "",
@@ -286,13 +291,13 @@ test("TX matrix shows assignment only while the shared MIX action confirms the c
   assert.equal(header.children[0].textContent, "Announcement");
   assert.equal(header.children[1].textContent, "MONO · READY");
   assert.equal(header.children.length, 3, "no redundant start/stop buttons in ROUTE");
-  context.operateTxAssignment("TX01", true);
+  await context.operateTxAssignment("TX01", true);
   assert.deepEqual(commands, [{ type: "START_TX", profileId: "TX01", confirmed: true }]);
   assert.match(confirmations[0], /Team 01/);
   assert.doesNotMatch(confirmations[0], /Team 02/);
   stem.active = true; stem.state = "SENDING"; context.renderTxAssignments(context.snapshot);
-  context.operateTxAssignment("TX01", true); assert.equal(commands.length, 1);
-  context.operateTxAssignment("TX01", false);
+  await context.operateTxAssignment("TX01", true); assert.equal(commands.length, 1);
+  await context.operateTxAssignment("TX01", false);
   assert.deepEqual(commands[1], { type: "STOP_TX", profileId: "TX01", confirmed: true });
 });
 
@@ -362,7 +367,7 @@ test("LAN enable requires confirmation before settings save and remains opt-in",
   await context.saveBotProfiles({ preventDefault() {} }, 'access'); assert.equal(requests, 1);
 });
 
-test("device choices are grouped by driver, while shared ASIO Cue uses spare Main channels only", () => {
+test("device choices are grouped by driver, while shared ASIO Cue uses spare Main channels only", async () => {
   const { context, elements, commands } = ui(["setSelectOptions", "syncControlSelect", "physicalOutputClaims", "selectedOutputConflict", "renderSharedCue", "applySharedCue"]);
   context.setSelectOptions(elements.outputDevice, [{ value: "pa:1", label: "Rubix", group: "Windows WASAPI" }, { value: "pa:2", label: "Rubix ASIO", group: "ASIO" }]);
   assert.deepEqual(elements.outputDevice.children.map((group: any) => group.label), ["Windows WASAPI", "ASIO"]);
@@ -374,7 +379,7 @@ test("device choices are grouped by driver, while shared ASIO Cue uses spare Mai
   elements.sharedCueChannel.value = "2"; context.renderSharedCue(context.snapshot);
   const option = elements.sharedCueChannel.children[3]; context.renderSharedCue(context.snapshot);
   assert.equal(elements.sharedCueChannel.children[3], option, "state refresh preserves select DOM");
-  context.applySharedCue(); assert.deepEqual(commands, [{ type: "SET_MONITOR_OUTPUT", output: 2, mode: "DUAL_MONO" }]);
+  await context.applySharedCue(); assert.deepEqual(commands, [{ type: "SET_MONITOR_OUTPUT", output: 2, mode: "DUAL_MONO" }]);
   elements.sharedCueMode.value = "MONO";
   context.renderSharedCue(context.snapshot);
   assert.equal(elements.sharedCueChannel.value, "2", "the chosen start channel still fits");
@@ -399,34 +404,34 @@ test("device choices are grouped by driver, while shared ASIO Cue uses spare Mai
   context.snapshot.buses[0].physicalOutputs.pop();
   elements.sharedCueMode.value = "DUAL_MONO";
   context.renderSharedCue(context.snapshot);
-  elements.sharedCueChannel.value = "0"; context.applySharedCue(); assert.equal(commands.length, 1, "Main collision rejected");
-  elements.sharedCueChannel.value = "2"; context.snapshot.discord.txStems = [{ active: true }]; context.applySharedCue(); assert.equal(commands.length, 1);
-  context.snapshot.discord.txStems = []; context.snapshot.cueOutput = { state: "READY", selectedDeviceId: "pa:3" }; context.applySharedCue(); assert.equal(commands.length, 1);
+  elements.sharedCueChannel.value = "0"; await context.applySharedCue(); assert.equal(commands.length, 1, "Main collision rejected");
+  elements.sharedCueChannel.value = "2"; context.snapshot.discord.txStems = [{ active: true }]; await context.applySharedCue(); assert.equal(commands.length, 1);
+  context.snapshot.discord.txStems = []; context.snapshot.cueOutput = { state: "READY", selectedDeviceId: "pa:3" }; await context.applySharedCue(); assert.equal(commands.length, 1);
   context.renderSharedCue(context.snapshot); assert.equal(elements.applySharedCue.disabled, true);
 });
 
-test("matrix Direct Out preserves PRE/POST and rejects collisions, closed hardware and structural locks", () => {
+test("matrix Direct Out preserves PRE/POST and rejects collisions, closed hardware and structural locks", async () => {
   const { context, commands } = ui(["physicalOutputClaims", "selectedOutputConflict", "applyMatrixDirect"]);
   context.snapshot.channels = [{ id: "person", label: "Guest", directOutput: null }];
   context.snapshot.output = { state: "READY", selectedDeviceId: "pa:2", activeChannelCount: 4, devices: [{ id: "pa:2", backend: "portaudio" }] };
   context.snapshot.buses = [{ id: "bus", physicalOutputs: [{ output: 0 }] }];
-  context.applyMatrixDirect("person", 0); assert.equal(commands.length, 0);
-  context.applyMatrixDirect("person", 1); assert.deepEqual(commands.pop(), { type: "SET_DIRECT_OUTPUT", channelId: "person", output: 1, tap: "PRE", confirmed: true });
+  await context.applyMatrixDirect("person", 0); assert.equal(commands.length, 0);
+  await context.applyMatrixDirect("person", 1); assert.deepEqual(commands.pop(), { type: "SET_DIRECT_OUTPUT", channelId: "person", output: 1, tap: "PRE", confirmed: true });
   context.snapshot.channels[0].directOutput = { output: 1, tap: "POST" };
-  context.applyMatrixDirect("person", 2); assert.equal(commands.pop().tap, "POST");
-  context.applyMatrixDirect("person", null); assert.deepEqual(commands.pop(), { type: "CLEAR_DIRECT_OUTPUT", channelId: "person" });
-  for (const state of ["ON_AIR", "FAULT"]) { context.snapshot.state = state; context.applyMatrixDirect("person", null); }
-  context.snapshot.state = "SETUP"; context.snapshot.output.state = "STOPPED"; context.applyMatrixDirect("person", 2);
+  await context.applyMatrixDirect("person", 2); assert.equal(commands.pop().tap, "POST");
+  await context.applyMatrixDirect("person", null); assert.deepEqual(commands.pop(), { type: "CLEAR_DIRECT_OUTPUT", channelId: "person" });
+  for (const state of ["ON_AIR", "FAULT"]) { context.snapshot.state = state; await context.applyMatrixDirect("person", null); }
+  context.snapshot.state = "SETUP"; context.snapshot.output.state = "STOPPED"; await context.applyMatrixDirect("person", 2);
   assert.equal(commands.length, 0);
 });
 
-test("group UI submits post-VC membership without mutating existing output routes", () => {
+test("group UI submits post-VC membership without mutating existing output routes", async () => {
   const { context, elements, commands } = ui(["applyGroupBus"]);
   elements.groupBusName.value = "赤";
   const box = new Element(); box.value = "vc-one"; box.checked = true; elements.groupBusMembers.children = [box];
-  context.applyGroupBus(); assert.deepEqual(commands.pop(), { type: "CREATE_VC_BUS", name: "赤", groupSourceIds: ["vc-one"] });
-  elements.groupBusSelect.value = "red"; context.applyGroupBus(); assert.deepEqual(commands.pop(), { type: "SET_GROUP_BUS_SOURCES", busId: "red", sourceBusIds: ["vc-one"] });
-  context.snapshot.state = "ON_AIR"; context.applyGroupBus(); assert.equal(commands.length, 0);
+  await context.applyGroupBus(); assert.deepEqual(commands.pop(), { type: "CREATE_VC_BUS", name: "赤", groupSourceIds: ["vc-one"] });
+  elements.groupBusSelect.value = "red"; await context.applyGroupBus(); assert.deepEqual(commands.pop(), { type: "SET_GROUP_BUS_SOURCES", busId: "red", sourceBusIds: ["vc-one"] });
+  context.snapshot.state = "ON_AIR"; await context.applyGroupBus(); assert.equal(commands.length, 0);
 });
 
 test("master header selects its VC participants without altering audio or requiring the top filter", () => {
@@ -496,11 +501,11 @@ test("desktop Recall Safe updates Preview protection without recalling and rejec
   assert.equal(commands.length, 1);
 });
 
-test("desktop event log clearing requires confirmation and never deletes operational log files", () => {
+test("desktop event log clearing requires confirmation and never deletes operational log files", async () => {
   const { context, commands } = ui(["clearEventLog"]);
-  context.confirm = () => false; context.clearEventLog(); assert.equal(commands.length, 0);
-  context.confirm = () => true; context.clearEventLog(); assert.deepEqual(commands[0], { type: "CLEAR_EVENT_LOG", confirmed: true });
-  for (const state of ["ON_AIR", "FAULT"]) { context.snapshot.state = state; context.clearEventLog(); }
+  context.confirm = () => false; await context.clearEventLog(); assert.equal(commands.length, 0);
+  context.confirm = () => true; await context.clearEventLog(); assert.deepEqual(commands[0], { type: "CLEAR_EVENT_LOG", confirmed: true });
+  for (const state of ["ON_AIR", "FAULT"]) { context.snapshot.state = state; await context.clearEventLog(); }
   assert.equal(commands.length, 1);
   assert.match(html, /id="status-log-filter"/); assert.match(html, /id="status-log-level"/);
 });
@@ -511,7 +516,7 @@ test("desktop Audio I/O retains non-Windows device access while requiring Window
   for (const hostApi of ["ASIO", "Core Audio", "ALSA"]) assert.equal(context.requiresWindowsEndpoint({ id: "pa:1", hostApi }), false);
 });
 
-test("legacy POST recovery is explicit, local, locked while live and leaves VC MIX commands alone", () => {
+test("legacy POST recovery is explicit, local, locked while live and leaves VC MIX commands alone", async () => {
   const channel = { id: "guest", label: "Guest", kind: "DiscordUser", faderDb: -18, mute: true };
   const { context, elements, commands } = ui(["legacyPostChannels", "restoreLegacyPost", "renderLegacyPostRecovery"], {
     socket: { readyState: 1 }, WebSocket: { OPEN: 1 },
@@ -522,15 +527,15 @@ test("legacy POST recovery is explicit, local, locked while live and leaves VC M
   assert.equal(elements.legacyPostList.children.length, 1);
   assert.equal(commands.length, 0, "restoring an old profile must not modify it automatically");
   const restore = () => elements.legacyPostList.children[0].children[1];
-  context.confirm = () => false; restore().click(); assert.equal(commands.length, 0);
-  context.confirm = () => true; restore().click();
+  context.confirm = () => false; await restore().click(); assert.equal(commands.length, 0);
+  context.confirm = () => true; await restore().click();
   assert.deepEqual(commands, [{ type: "SET_CHANNEL_FADER", channelId: "guest", db: 0 }, { type: "SET_CHANNEL_MUTE", channelId: "guest", mute: false }]);
   for (const state of ["ON_AIR", "FAULT"]) {
     context.snapshot.state = state; context.renderLegacyPostRecovery(context.snapshot);
-    assert.equal(restore().disabled, true); context.restoreLegacyPost("guest"); assert.equal(commands.length, 2);
+    assert.equal(restore().disabled, true); await context.restoreLegacyPost("guest"); assert.equal(commands.length, 2);
   }
   context.snapshot.state = "READY"; context.localSettingsAvailable = false;
-  context.renderLegacyPostRecovery(context.snapshot); context.restoreLegacyPost("guest");
+  context.renderLegacyPostRecovery(context.snapshot); await context.restoreLegacyPost("guest");
   assert.equal(elements.legacyPostRecovery.hidden, true); assert.equal(commands.length, 2);
   context.localSettingsAvailable = true; channel.faderDb = 0; channel.mute = false;
   context.renderLegacyPostRecovery(context.snapshot); assert.equal(elements.legacyPostRecovery.hidden, true);

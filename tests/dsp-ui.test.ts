@@ -5,13 +5,14 @@ import { runInNewContext } from "node:vm";
 const script = readFileSync(new URL("../services/router-core-sim/public/app.js", import.meta.url), "utf8");
 function fn(name: string) { const start = script.indexOf(`function ${name}(`); return script.slice(start, script.indexOf("\n}", start) + 2); }
 function el(): any { const nodes = new Map(); return { textContent: "", value: "", disabled: false, dataset: {}, attrs: {}, classes: new Set(),
-  setAttribute(key: string, value: string) { this.attrs[key] = value; }, classList: { toggle() {} }, style: { setProperty() {} }, querySelector(key: string) { if (!nodes.has(key)) nodes.set(key, el()); return nodes.get(key); }, remove() {} }; }
+  setAttribute(key: string, value: string) { this.attrs[key] = value; }, removeAttribute(key: string) { delete this.attrs[key]; }, classList: { toggle() {} }, style: { setProperty() {} }, querySelector(key: string) { if (!nodes.has(key)) nodes.set(key, el()); return nodes.get(key); }, remove() {}, append() {} }; }
 test("MIX Bus DSP values/GR and post-master OUT meter update on existing DOM; LIMITER is SETUP-only", () => {
-  const refs = Object.fromEntries(["node", "label", "scope", "meter", "peak", "signal", "fader", "number", "cue", "mute", "comp", "compGr", "limiter", "limiterGr"].map(key => [key, el()]));
+  const refs = Object.fromEntries(["node", "label", "scope", "meter", "peak", "signal", "fader", "number", "cue", "mute", "comp", "compGr", "limiter", "limiterGr", "compactFill", "compactValue"].map(key => [key, el()]));
   const bus = { id: "bus", label: "Synthetic", masterDb: -6, mute: true, compressorPreset: "STRONG", compressorGainReductionDb: 7.25, limiterEnabled: true, limiterGainReductionDb: 2.75, meter: { peak: 0 }, inputMeter: { peak: .8 } };
-  let meter: any; const context: any = { masterRefs: new Map([[bus.id, refs]]), elements: { masterPanel: {} }, activeFaders: new Set(), pendingFaders: new Map(), mixBots: () => [], selectedMixBotProfileId: null, socket: { readyState: 1 }, WebSocket: { OPEN: 1 }, physicalMonitorReady: () => true, updateMeter: (node: any, output: any, value: any, vertical: boolean, unit: string) => {
-    assert.equal(node, refs.meter); assert.equal(output, refs.peak);
-    assert.equal(vertical, true); assert.equal(unit, "dBFS");
+  let meter: any; const context: any = { masterRefs: new Map([[bus.id, refs]]), elements: { masterPanel: {}, masterList: el() }, document: { querySelector: () => el() }, controlReady: () => true, activeFaders: new Set(), pendingFaders: new Map(), mixBots: () => [], selectedMixBotProfileId: null, socket: { readyState: 1 }, WebSocket: { OPEN: 1 }, physicalMonitorReady: () => true, updateMeter: (node: any, output: any, value: any, vertical: boolean, unit: string) => {
+    assert.equal(node, vertical ? refs.meter : refs.compactFill);
+    assert.equal(output, vertical ? refs.peak : refs.compactValue);
+    assert.equal(unit, "dBFS");
     meter = value;
   }, syncFader() {} };
   runInNewContext(fn("renderMasters"), context); context.renderMasters({ state: "SETUP", buses: [bus] });
@@ -50,7 +51,7 @@ test("vertical OUT meter keeps separate RMS and 1.5 second peak hold on its dBFS
 test("participant detail summary shows HPF/COMP and GR, including custom values", () => {
   const refs = Object.fromEntries(["node", "number", "name", "scope", "approval", "allow", "cue", "busSendToggle", "busSendFader", "busSendNumber", "inputFill", "inputValue", "hpf", "comp", "compGr", "dspSummary"].map(key => [key, el()]));
   const channel: any = { id: "channel", hpfEnabled: true, hpfCutoffHz: 80, compressorPreset: "MEDIUM", compressorGainReductionDb: 4.5, approvalGateOpen: true, meter: { peak: .5 } };
-  const context: any = { socket: { readyState: 1 }, WebSocket: { OPEN: 1 }, selectedChannelId: null, participantSession: () => ({ sessionApproval: "APPROVED" }), participantDisplayName: () => "Synthetic", participantBot: () => null, physicalMonitorReady: () => true, updateMeter() {}, syncFader() {} };
+  const context: any = { socket: { readyState: 1 }, WebSocket: { OPEN: 1 }, selectedChannelId: null, controlReady: () => true, cancelFaders() {}, participantSession: () => ({ sessionApproval: "APPROVED" }), participantDisplayName: () => "Synthetic", participantBot: () => null, physicalMonitorReady: () => true, updateMeter() {}, syncFader() {} };
   runInNewContext(fn("renderParticipant"), context); context.renderParticipant(channel, refs, 0, { state: "SETUP" }, null, false);
   assert.equal(refs.dspSummary.textContent, "HPF ON · COMP 中"); assert.equal(refs.hpf.attrs["aria-pressed"], "true"); assert.equal(refs.compGr.textContent, "COMP GR 4.5 dB");
   channel.hpfEnabled = false; channel.compressorPreset = "CUSTOM"; context.renderParticipant(channel, refs, 0, { state: "ON_AIR" }, null, false);

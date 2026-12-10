@@ -21,10 +21,11 @@ function fixture() {
   }
   const context: any = {
     socket: null, snapshot: null, restartRequested: false, shutdownRequested: false,
-    sessionExpired: false, reconnectTimer: null, reconnectDelayMs: 1000,
+    sessionExpired: false, waitingForState: true, stateExpiryTimer: null, reconnectTimer: null, reconnectDelayMs: 1000,
     desktopSessionNonce: "old-nonce", desktopJsonHeaders: { "content-type": "application/json", "x-dbr-session-nonce": "old-nonce" },
-    botRecoveries: new Map(), AbortSignal,
-    elements: { controlState: { textContent: "", className: "" }, sessionExpired: { hidden: true } },
+    botRecoveries: new Map(), AbortSignal, performance, renderRecovery() {}, finishConfirmation() {}, cancelFaders() {},
+    document: { body: { classList: { toggle() {} } }, querySelector: () => ({}) }, pendingConfirmation: null,
+    elements: { applicationControl: {}, emergencyState: {}, controlState: { textContent: "", className: "" }, sessionExpired: { hidden: true } },
     location: { protocol: "http:", host: "127.0.0.1:4173", reload() { reloads++; } },
     WebSocket: Peer,
     setTimeout(callback: () => unknown, ms: number) { const id = ++nextTimer; timers.set(id, { callback, ms }); return id; },
@@ -32,7 +33,9 @@ function fixture() {
     probe: async () => { throw new Error("server is stopped"); },
   };
   context.fetch = async (url: string, options: any) => { requests.push({ url, options }); return context.probe(); };
-  runInNewContext(script.slice(script.indexOf("function setConnection("), script.indexOf("\nfunction sendCommand(")), context);
+  const freshness = script.slice(script.indexOf("function controlReady("), script.indexOf("function confirmationBasis("));
+  const status = script.slice(script.indexOf("function renderConnection("), script.indexOf("function setConnection("));
+  runInNewContext(freshness + status + script.slice(script.indexOf("function setConnection("), script.indexOf("\nfunction sendCommand(")), context);
   return {
     context, timers, sockets, requests, reloads: () => reloads,
     reply(status: number) { context.probe = async () => ({ status, ok: status === 200 }); },
@@ -70,7 +73,7 @@ test("403 marks an old tab expired, persists reload guidance and stops all recon
   f.context.connect(); f.sockets[0].fire("close"); await f.retry();
   assert.equal(f.context.sessionExpired, true);
   assert.equal(f.context.elements.sessionExpired.hidden, false);
-  assert.equal(f.context.elements.controlState.textContent, "再読み込みが必要です");
+  assert.equal(f.context.elements.controlState.textContent, "セッション失効");
   assert.equal(f.timers.size, 0); assert.equal(f.reloads(), 0);
   f.context.connect(); f.context.scheduleReconnect(); await f.context.reconnectDesktop();
   assert.equal(f.sockets.length, 1); assert.equal(f.requests.length, 1); assert.equal(f.timers.size, 0);
@@ -108,7 +111,7 @@ test("initial and manual state fetches always carry the nonce without depending 
   const context: any = {
     desktopJsonHeaders: { "content-type": "application/json", "x-dbr-session-nonce": "page-nonce" },
     elements: { statusRefresh: { disabled: false, addEventListener: (_name: string, handler: () => Promise<void>) => click = handler } },
-    statusBreakdownRenderedAt: 123, render() {}, showNotice() {},
+    statusBreakdownRenderedAt: 123, stateReceivedAt: 0, snapshot: null, render() {}, renderConnection() {}, showNotice() {},
     fetch: async (url: string, options: any) => { calls.push({ url, options }); return { ok: true, json: async () => ({}) }; },
   };
   const handler = script.indexOf('elements.statusRefresh.addEventListener("click"');

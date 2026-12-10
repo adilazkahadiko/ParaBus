@@ -25,7 +25,8 @@ test("desktop safety controls keep nonce auth, emergency epoch and explicit stat
 
 test("MIX preserves banks, vertical faders and always-visible VC masters", () => {
   ids("mix-bank-prev", "mix-bank-next", "mix-bank-label", "participants", "vc-master-list", "mix-search");
-  assert.match(script, /const MIX_BANK_SIZE = 16/); assert.match(css, /writing-mode: vertical-lr/);
+  ids("mix-density");
+  assert.match(script, /innerWidth >= 1700 \? 16 : innerWidth >= 1450 \? 12 : 8/); assert.match(css, /writing-mode: vertical-lr/);
   commands("SET_VC_SEND", "SET_BUS_MASTER", "SET_BUS_MUTE", "SET_PFL");
 });
 
@@ -50,7 +51,7 @@ test("participant order and colors still use persisted Discord identity", () => 
 
 test("participant approval retains generation and revision safety after detail removal", () => {
   commands("SET_PARTICIPANT_APPROVAL");
-  assert.match(script, /expectedSessionGeneration: session\.sessionGeneration/); assert.match(script, /expectedApprovalRevision: session\.approvalRevision/); assert.match(script, /channel\.inputMeter \?\? channel\.meter/);
+  assert.match(script, /expectedSessionGeneration: sessionGeneration/); assert.match(script, /expectedApprovalRevision: approvalRevision/); assert.match(script, /channel\.inputMeter \?\? channel\.meter/);
 });
 
 test("Receiver Owner keeps revision-protected manual failover", () => {

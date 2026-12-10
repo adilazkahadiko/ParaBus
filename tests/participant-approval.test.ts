@@ -74,6 +74,30 @@ function peak(samples: Float32Array): number {
   return result;
 }
 
+test("desktop send edits fail closed when the approved target or VC changes", (t) => {
+  const target = runtime(temporaryRoot(t));
+  const source = new VcBus("source", "Source VC", 480);
+  const other = new VcBus("other", "Other VC", 480);
+  source.linkedDiscordVoiceChannelId = vcA;
+  other.linkedDiscordVoiceChannelId = vcB;
+  target.engine.addBus(source);
+  target.engine.addBus(other);
+  const channel = joinParticipant(target, userA);
+  channel.vcSends.set(source.id, { gainDb: -12, mute: true });
+  channel.vcSends.set(other.id, { gainDb: -12, mute: true });
+  const session = target.sessions.sessions.get(userA)!;
+  const change = {
+    type: "SET_VC_SEND", channelId: channel.id, busId: source.id, db: -6,
+    participant: { discordUserId: userA, sessionGeneration: session.sessionGeneration, approvalRevision: session.approvalRevision },
+  } as const;
+  assert.equal(target.control.execute(change).ok, true);
+  assert.equal(target.control.execute({ ...change, busId: other.id }).code, "STALE_STATE");
+  assert.equal(channel.vcSends.get(other.id)?.gainDb, -12);
+  assert.equal(setApproval(target, channel, true).ok, true);
+  assert.equal(target.control.execute({ ...change, db: 0 }).code, "STALE_STATE");
+  assert.equal(channel.vcSends.get(source.id)?.gainDb, -6);
+});
+
 test("PENDING gate meters Discord RX but blocks MAIN, VC BUS, Direct Out, and TX Return paths", async (t) => {
   const target = runtime(temporaryRoot(t));
   const main = new VcBus("main", "MAIN", target.engine.blockSize, target.engine.sampleRate);

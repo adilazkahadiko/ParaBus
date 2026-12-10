@@ -1,5 +1,5 @@
 /** Stable controls: meter ticks only update values/classes, never rebuild buttons. */
-export function createOutputSelectorControls(root, sendCommand, { conflicts = () => [], notice = () => {}, confirmAction = message => confirm(message) } = {}) {
+export function createOutputSelectorControls(root, sendCommand, { conflicts = () => [], notice = () => {}, confirmAction = message => confirm(message), cueReady = () => false } = {}) {
   const panels = root.querySelector('[data-selector-panels]');
   const form = root.querySelector('form');
   const select = form.elements.selectorId;
@@ -43,6 +43,8 @@ export function createOutputSelectorControls(root, sendCommand, { conflicts = ()
     } else if (button.dataset.limiter && current.state === 'SETUP') {
       const bus = selectors().find(bus => bus.id === button.dataset.limiter);
       if (bus) sendCommand({ type: 'SET_LIMITER', busId: bus.id, enabled: !bus.limiterEnabled });
+    } else if (button.dataset.cue && !current.emergencyMuted && cueReady(current)) {
+      sendCommand({ type: 'SET_PFL', sourceId: current.monitorSourceId === button.dataset.cue ? null : button.dataset.cue });
     }
   });
   panels.addEventListener('input', event => {
@@ -75,7 +77,7 @@ export function createOutputSelectorControls(root, sendCommand, { conflicts = ()
     form.querySelector('[type=submit]').disabled ||= !bus && selectors().length >= 8;
   }
   select.addEventListener('change', populateForm);
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!connected || current?.state !== 'SETUP') return;
     const name = form.elements.name.value.trim();
@@ -83,13 +85,13 @@ export function createOutputSelectorControls(root, sendCommand, { conflicts = ()
     const output = Number(form.elements.output.value) - 1, outputMode = form.elements.outputMode.value;
     const collisions = conflicts(current, output, outputMode, { busIds: select.value ? [select.value] : [] });
     const allowCollision = collisions.length > 0;
-    if (allowCollision && !confirmAction(`出力chが重複します: ${collisions.join(' / ')}\n音声が加算されます。この割り当てを適用しますか？`)) return;
+    if (allowCollision && !(await confirmAction(`出力chが重複します: ${collisions.join(' / ')}\n音声が加算されます。この割り当てを適用しますか？`))) return;
     sendCommand({ type: select.value ? 'UPDATE_OUTPUT_SELECTOR' : 'CREATE_OUTPUT_SELECTOR', ...(select.value ? { selectorId: select.value } : {}),
       name, output, outputMode, mode: form.elements.mode.value, fadeMs: Number(form.elements.fadeMs.value),
       sourceBusIds: [...members.querySelectorAll('input:checked')].map(box => box.value), allowCollision, confirmed: allowCollision });
   });
-  form.querySelector('[data-selector-remove]').addEventListener('click', () => {
-    if (connected && current?.state === 'SETUP' && select.value && confirmAction('セレクターを削除しますか？元のVC Busは残ります。')) sendCommand({ type: 'REMOVE_OUTPUT_SELECTOR', selectorId: select.value, confirmed: true });
+  form.querySelector('[data-selector-remove]').addEventListener('click', async () => {
+    if (connected && current?.state === 'SETUP' && select.value && (await confirmAction('セレクターを削除しますか？元のVC Busは残ります。'))) sendCommand({ type: 'REMOVE_OUTPUT_SELECTOR', selectorId: select.value, confirmed: true });
   });
   return function render(snapshot, isConnected = true) {
     current = snapshot; connected = isConnected;
@@ -127,9 +129,11 @@ export function createOutputSelectorControls(root, sendCommand, { conflicts = ()
         }
         compLabel.append(comp);
         const compGr = document.createElement('small');
+        const cue = document.createElement('button'); cue.type = 'button'; cue.dataset.cue = bus.id; cue.textContent = 'CUE';
+        cue.setAttribute('aria-label', `${bus.label} CUE（MASTER前）`);
         panel.append(title, status, teams, off, masterLabel, meter, mute, limiter, reduction);
-        panel.append(compLabel, compGr);
-        views.set(bus.id, { panel, title, status, buttons, master, db, meter, off, mute, limiter, reduction, comp, compGr });
+        panel.append(compLabel, compGr, cue);
+        views.set(bus.id, { panel, title, status, buttons, master, db, meter, off, mute, limiter, reduction, comp, compGr, cue });
         return panel;
       }));
     }
@@ -162,6 +166,8 @@ export function createOutputSelectorControls(root, sendCommand, { conflicts = ()
       view.limiter.setAttribute('aria-pressed', String(bus.limiterEnabled));
       view.limiter.disabled = !connected || snapshot.state !== 'SETUP';
       view.off.disabled = view.master.disabled = view.mute.disabled = !connected;
+      view.cue.disabled = !connected || snapshot.emergencyMuted || !cueReady(snapshot);
+      view.cue.setAttribute('aria-pressed', String(snapshot.monitorSourceId === bus.id));
     }
     populateForm();
   };

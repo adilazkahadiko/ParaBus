@@ -16,7 +16,7 @@ test('LAN SETUP preserves drafts, displays persistent status, saves explicit sco
     selectors: [{ selectorId: 'public-selector', name: '<Director>' }], devices: [{ deviceId: 'device', name: '<Device>', revoked: false, enabled: false, addresses: [], selectorIds: [], groups: [] }] };
   const requests: any[] = [], copies: string[] = [], timers: Array<() => unknown> = [], confirmations: string[] = [];
   const form = $('lan-control-form'); form.elements = [$('lan-control-enabled'), $('lan-control-address'), $('lan-control-port'), new Element()];
-  const context: any = { document: { hidden: false, activeElement: null, getElementById: $, querySelector: () => ({ content: 'test-nonce' }), createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { textContent: text }) },
+  const context: any = { AbortSignal, CustomEvent, document: { dispatchEvent() {}, hidden: false, activeElement: null, getElementById: $, querySelector: () => ({ content: 'test-nonce' }), createElement: () => new Element(), createTextNode: (text: string) => Object.assign(new Element(), { textContent: text }) },
     Option: class extends Element { constructor(text: string, value: string) { super(); this.textContent = text; this.value = value; } },
     setTimeout: (callback: () => unknown) => timers.push(callback), confirm: (message: string) => { confirmations.push(message); return true; }, fetch: async () => {},
   };

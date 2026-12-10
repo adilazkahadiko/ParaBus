@@ -5,7 +5,7 @@ function txInputReady(snapshot, stem) {
 }
 
 export function createTxMixControls(root, send, controls) {
-  const list = root.querySelector(".tx-mix-list"), stopAll = root.querySelector(".tx-stop-all");
+  const list = root.querySelector(".tx-mix-list"), stopAll = root.querySelector(".tx-stop-all") ?? root.closest(".mix-masters").querySelector(".tx-stop-all");
   const strips = new Map();
   let current = null, connected = false;
   stopAll.addEventListener("click", () => { if (connected) send({ type: "CLEAR_ALL" }); });
@@ -27,8 +27,8 @@ export function createTxMixControls(root, send, controls) {
         const node = document.createElement("section"); node.className = "vc-master-strip tx-mix-strip";
         node.innerHTML = `<header><strong class="vc-master-label"></strong><small class="vc-master-scope"></small></header>
           <div class="vc-master-meter" aria-label="TX送信Peak"><span></span></div>
-          <input class="vc-master-fader" type="range" min="0" max="1000" step="1" value="780">
-          <label class="level-number"><input type="number" min="-90" max="12" step="0.1" value="0.0"><span>dB</span></label>
+          <details class="master-detail"><summary>詳細</summary><input class="vc-master-fader" type="range" min="0" max="1000" step="1" value="780">
+          <label class="level-number"><input type="number" min="-90" max="12" step="0.1" value="0.0"><span>dB</span></label></details>
           <button class="tx-send-toggle channel-toggle" type="button" aria-pressed="false">送信OFF</button>`;
         refs = { node, label: node.querySelector("strong"), scope: node.querySelector("small"), meter: node.querySelector(".vc-master-meter span"),
           fader: node.querySelector('[type="range"]'), number: node.querySelector('[type="number"]'), toggle: node.querySelector("button") };
