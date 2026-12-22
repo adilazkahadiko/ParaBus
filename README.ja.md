@@ -49,22 +49,22 @@ Botの準備は[Discord設定](docs/DISCORD_RX.md)を参照してください。
 
 ## ダウンロード
 
-一般利用向けの配布が始まったら、GitHub Releasesで **Public Edition** 表記のZIPを選んでください。RX BotとTX Botは各1台、Discordの同時受信は4人までです。DUPLEX BotはRXとTXの両方の枠を使います。画面上部でEditionを確認できます。下記は従来のbeta.12です。
+**Public Edition** はRX BotとTX Botが各1台、Discordの同時受信は4人までです。DUPLEX BotはRXとTXの両方の枠を使います。画面上部でEditionを確認できます。
 
 外部操作（Stream Deckなど）の使い方は[操作マニュアル](docs/manual.html#external-control)を参照してください。
 
-**Windows x64 ベータ版：[v0.1.0-beta.12](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.12)**
+**Windows x64 Public Edition：[v0.1.0-beta.13](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.13)**
 
-案内更新: 2026-12-10（日本時間）。
+案内更新 2026-12-22（日本時間）。
 
-[ParaBus-windows-x64-v0.1.0-beta.12.zip をダウンロード](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.12/ParaBus-windows-x64-v0.1.0-beta.12.zip) ／
-[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.12/SHA256SUMS.txt)
+[Public Edition をダウンロード](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.13/ParaBus-windows-x64-v0.1.0-beta.13-public.zip) ／
+[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.13/SHA256SUMS.txt)
 
 Node.js・対応ソース・第三者表記を同梱しています。新しい専用フォルダーへ展開してください。
 
 GitHubが表示する「Source code (zip)」は開発用ソースであり、起動用アプリではありません。
 
-beta.12でも同じプラグインを使います。LAN接続・出力セレクターのボタンには[Stream Deckプラグイン v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0)が必要です。鍵をWindows DPAPIで保存するため、v0.1.3へ戻すと鍵の入れ直しが必要です。
+LAN接続・出力セレクターのボタンには[Stream Deckプラグイン v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0)が必要です。鍵をWindows DPAPIで保存するため、v0.1.3へ戻すと鍵の入れ直しが必要です。
 
 ## 必要環境
 
@@ -118,7 +118,7 @@ beta.12はbeta.11と同じ依存パッケージ、音声native、Node.js 22.23.4
 Bot一覧は空の状態から始まり、前のフォルダーの設定は自動的には引き継がれません。
 WindowsのTokenは暗号化して`.env`に保存します。別のPCや別のWindowsアカウントへ設定をコピーした場合は、Tokenを入力し直してください。
 設定・録音をバックアップする場合は、暗号化された本人専用の場所で保護してください。
-beta.11からbeta.12へは、以下の書き出し・読み込みでBot設定だけを移します。.envや設定ファイルを手動コピーしません。元の運用フォルダーは保持してください。
+旧ベータからPublic Editionへは、以下の書き出し・読み込みでBot設定を移します。読み込み前にRX・TX各1台の範囲に整理し、新版でTokenを入れ直してください。元の運用フォルダーは保持してください。
 
 前後の版に以下の書き出し・読み込み機能がある場合は、実行PCの画面からBot設定を引き継げます。
 

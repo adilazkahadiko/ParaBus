@@ -52,20 +52,20 @@ and [Discord bot setup](docs/DISCORD_RX.md).
 
 ## Download
 
-For general distribution, choose a ZIP marked **Public Edition** in GitHub Releases when available. It supports one RX Bot, one TX Bot and four simultaneous Discord participants. A DUPLEX Bot uses both Bot allowances. The operator console displays the edition and shows when all four receive slots are occupied. The legacy download below is beta.12.
+**Public Edition** supports one RX Bot, one TX Bot and four simultaneous Discord participants. A DUPLEX Bot uses both Bot allowances. The operator console displays the edition and shows when all four receive slots are occupied.
 
-**Windows x64 beta: [v0.1.0-beta.12](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.12)**
+**Windows x64 Public Edition: [v0.1.0-beta.13](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.13)**
 
-Guide updated 2026-12-10 (Japan time).
+Guide updated 2026-12-22 (Japan time).
 
-[Download ParaBus-windows-x64-v0.1.0-beta.12.zip](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.12/ParaBus-windows-x64-v0.1.0-beta.12.zip) ·
-[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.12/SHA256SUMS.txt)
+[Download Public Edition](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.13/ParaBus-windows-x64-v0.1.0-beta.13-public.zip) ·
+[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.13/SHA256SUMS.txt)
 
 The ZIP includes Node.js, corresponding source and third-party notices. Extract it into a new folder.
 
 GitHub's "Source code (zip)" is the development source, not a runnable app.
 
-beta.12 continues to use the same plug-in. LAN connections and selector buttons require [Stream Deck plugin v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0). It stores tokens with Windows DPAPI; reverting to v0.1.3 requires entering the key again.
+LAN connections and selector buttons require [Stream Deck plugin v0.2.0](https://github.com/adilazkahadiko/ParaBus-StreamDeck/releases/tag/v0.2.0). It stores tokens with Windows DPAPI; reverting to v0.1.3 requires entering the key again.
 
 ## Requirements
 
@@ -119,7 +119,7 @@ beta.12 uses the same dependencies, native audio components and Node.js 22.23.4 
 By default, settings and `.env` are stored in the app folder. Extracting a new version into a new folder
 starts with an empty Bot list; settings from the old folder are not imported automatically.
 Protect backups of settings and recordings in an encrypted location accessible only to you.
-For beta.11 to beta.12, use the Bot export/import procedure below. Do not manually copy `.env` or other settings files. Keep the original production folder.
+To move from an earlier beta to Public Edition, export Bot settings and retain at most one RX and one TX profile before importing. Keep the original installation folder and enter the tokens again in the new installation.
 On Windows, Bot tokens are encrypted in `.env`. Re-enter tokens when copying settings to another PC or Windows account.
 
 If both versions provide these export/import controls, transfer Bot profiles using the UI on the PC running ParaBus:
