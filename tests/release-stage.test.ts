@@ -77,7 +77,7 @@ test("release manifest includes canonical desktop entry and its complete asset g
 test("release stage copies only manifest allowlist entries and omits fake ignored secrets", () => {
   const root = fakeRepository();
   try {
-    const result = stageRelease(root, releaseOptions(root, { trackedFiles: [".env", "README.md", "app/main.ts", "release/release-manifest.json"], unstagedFiles: [".env"] }));
+    const result = stageRelease(root, releaseOptions(root, { edition: "public", trackedFiles: [".env", "README.md", "app/main.ts", "release/release-manifest.json"], unstagedFiles: [".env"] }));
     assert.deepEqual(result.entries, ["README.md", "app/main.ts", "bin/router-core.exe", "release-audit.json", "release-build-info.json", "release-manifest-lock.json", "release/release-manifest.json"]);
     assert.equal(result.entries.some((entry) => entry === ".env"), false);
     assert.equal(readFileSync(join(result.stageDirectory, "bin", "router-core.exe"), "utf8"), "fake read-only management binary\n");
@@ -87,7 +87,7 @@ test("release stage copies only manifest allowlist entries and omits fake ignore
     const lock = JSON.parse(readFileSync(join(result.stageDirectory, "release-manifest-lock.json"), "utf8")) as { files: Array<{ path: string }> };
     assert.equal(lock.files.some((file) => file.path === "bin/router-core.exe"), true, "generated management binary is integrity-locked");
     const metadata = readFileSync(join(result.stageDirectory, "release-build-info.json"));
-    assert.deepEqual(JSON.parse(metadata.toString()), { schemaVersion: 1, buildCommit });
+    assert.deepEqual(JSON.parse(metadata.toString()), { schemaVersion: 1, buildCommit, edition: "public" });
     assert.equal(runtimeInfo(result.stageDirectory, []).buildCommit, buildCommit, "release runtime reads the embedded commit without a Git repository");
     assert.equal((lock.files.find((file) => file.path === "release-build-info.json") as { sha256?: string })?.sha256, createHash("sha256").update(metadata).digest("hex"));
     assert.ok(result.archivePath);

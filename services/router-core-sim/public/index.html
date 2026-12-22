@@ -10,7 +10,7 @@
   <body>
     <header class="topbar">
       <div class="masthead">
-      <h1>ParaBus</h1>
+      <h1>ParaBus <small id="edition-name"></small></h1>
       <nav class="desktop-nav" aria-label="ParaBus operator views">
         <button id="show-mix" class="active" type="button">MIX</button>
         <button id="show-route" type="button">ROUTE</button>
@@ -83,6 +83,7 @@
         <select id="mix-bot-filter" class="mix-bot-filter" aria-label="VC／RX Botで絞り込み"><option value="all">すべてのVC</option></select>
         <label class="mix-search"><span>参加者検索</span><input id="mix-search" type="search" placeholder="参加者を検索" aria-label="参加者を検索"></label>
         <button id="show-approvals" type="button" aria-expanded="false" aria-controls="mix-approvals">承認待ち</button>
+        <span id="receiver-capacity" role="status" hidden></span>
         </div>
         <div class="mix-bankbar">
         <nav class="mix-bank" aria-label="参加者チャンネルバンク">

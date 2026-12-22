@@ -4,6 +4,7 @@ import { copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpath
 import { basename, dirname, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { crc32 } from "node:zlib";
+import { edition as sourceEdition, parseEdition, type Edition } from "../packages/shared-types/src/edition.ts";
 
 export interface ReleaseManifest {
   schemaVersion: 1;
@@ -19,6 +20,7 @@ export interface ReleaseStageResult {
 }
 
 interface StageOptions {
+  edition?: Edition;
   buildCommit?: string;
   sourceOnly?: boolean;
   trackedFiles?: readonly string[];
@@ -200,6 +202,7 @@ export function auditReleaseEntries(entries: readonly string[], sourceOnly = fal
 }
 
 export function stageRelease(root = resolve(import.meta.dirname, ".."), options: StageOptions = {}): ReleaseStageResult {
+  const edition = parseEdition(options.edition ?? sourceEdition);
   const repository = realpathSync(root);
   const tracked = options.trackedFiles ? [...options.trackedFiles] : trackedFiles(repository);
   if (!tracked.includes(MANIFEST_PATH)) throw new Error("release manifest is not tracked");
@@ -246,7 +249,7 @@ export function stageRelease(root = resolve(import.meta.dirname, ".."), options:
     hashes.push({ path: managementBinary.entry, sha256: sha256(binaryDestination) });
   }
   const buildInfoPath = resolve(pending, "release-build-info.json");
-  writeFileSync(buildInfoPath, `${JSON.stringify({ schemaVersion: 1, buildCommit }, null, 2)}\n`, "utf8");
+  writeFileSync(buildInfoPath, `${JSON.stringify({ schemaVersion: 1, buildCommit, edition }, null, 2)}\n`, "utf8");
   hashes.push({ path: "release-build-info.json", sha256: sha256(buildInfoPath) });
   writeFileSync(resolve(pending, "release-manifest-lock.json"), `${JSON.stringify({ manifest: MANIFEST_PATH, files: hashes }, null, 2)}\n`, "utf8");
   const expectedEntries = [...stageEntries(pending), "release-audit.json"].sort();
@@ -261,7 +264,7 @@ export function stageRelease(root = resolve(import.meta.dirname, ".."), options:
   }
   renameSync(pending, stage);
   if (options.sourceOnly) return { stageDirectory: stage, entries: auditedEntries };
-  const archivePath = resolve(stageParent, `ParaBus-${options.platform ?? process.platform}-${process.arch}-${buildCommit.slice(0, 12)}-${stageId}.zip`);
+  const archivePath = resolve(stageParent, `ParaBus-${edition}-${options.platform ?? process.platform}-${process.arch}-${buildCommit.slice(0, 12)}-${stageId}.zip`);
   writeReleaseZip(stage, auditedEntries, archivePath);
   return { stageDirectory: stage, entries: auditedEntries, archivePath };
 }
@@ -272,7 +275,11 @@ function invokedDirectly(): boolean {
 
 if (invokedDirectly()) {
   const arguments_ = process.argv.slice(2);
-  if (arguments_.some((argument) => argument !== "--source-only")) throw new Error("unknown release stage option");
-  const result = stageRelease(undefined, { sourceOnly: arguments_.includes("--source-only") });
+  const editionOptions = arguments_.filter(argument => argument.startsWith("--edition="));
+  if (editionOptions.length > 1 || arguments_.some(argument => argument !== "--source-only" && !argument.startsWith("--edition="))) {
+    throw new Error("Usage: node scripts/release-stage.ts [--source-only] [--edition=public|production]");
+  }
+  const edition = editionOptions[0] ? parseEdition(editionOptions[0].slice("--edition=".length)) : sourceEdition;
+  const result = stageRelease(undefined, { edition, sourceOnly: arguments_.includes("--source-only") });
   console.log(JSON.stringify({ ...result, entryCount: result.entries.length }, null, 2));
 }

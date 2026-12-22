@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { Socket } from "node:net";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import OpusScript from "opusscript";
 import {
@@ -13,6 +16,9 @@ import { MAX_DISCORD_RX_CHANNELS, MAX_LOCAL_INPUT_CHANNELS, MAX_RX_CHANNELS } fr
 import { AudioChannel, AudioEngine, SilenceSource, VcBus } from "../services/router-core-sim/src/audio-engine.ts";
 import { DiscordIngestServer } from "../services/router-core-sim/src/discord-ingest.ts";
 import type { OpusDecoder, OpusDecoderFactory } from "../services/router-core-sim/src/opus-decoder.ts";
+import { edition } from "../packages/shared-types/src/edition.ts";
+import { UserProfileStore } from "../services/router-core-sim/src/user-profile-store.ts";
+import { UserSessionRegistry } from "../services/router-core-sim/src/user-session-registry.ts";
 
 const ids = {
   botId: "100000000000000001",
@@ -137,6 +143,58 @@ function receiverReady(ingest: DiscordIngestServer): void {
     })),
   });
 }
+
+test("edition admission protects current streams and releases membership on leave and reconnect", async t => {
+  const root = mkdtempSync(join(tmpdir(), "parabus-edition-rx-"));
+  const profiles = new UserProfileStore(root);
+  const sessions = new UserSessionRegistry(profiles);
+  const engine = new AudioEngine(48_000, 480, 2);
+  const factory = new SpyDecoderFactory();
+  const ingest = new DiscordIngestServer(engine, "test-only", null, factory, sessions);
+  t.after(async () => {
+    await ingest.close();
+    await profiles.flush();
+    rmSync(root, { recursive: true, force: true });
+  });
+  const accept = (socket: Socket) => (ingest as unknown as { accept(socket: Socket): void }).accept(socket);
+  const send = (socket: Socket, ...frames: Parameters<typeof encodeDiscordFrame>[0][]) =>
+    socket.emit("data", Buffer.concat(frames.map(encodeDiscordFrame)));
+  const status = { type: DiscordFrameType.BOT_META, ...ids, payload: Buffer.from(JSON.stringify({
+    profileId: "RX", role: "RX", gatewayState: "ready", voiceState: "ready",
+  })) };
+  const users = Array.from({ length: 6 }, (_, index) => ({
+    ...ids, userId: String(100000000000000100n + BigInt(index)), sourceGeneration: 1,
+  }));
+  const meta = (user: typeof users[number]) => ({ ...user, type: DiscordFrameType.USER_META, payload: Buffer.from("Guest") });
+  const opus = (user: typeof users[number]) => ({ ...user, type: DiscordFrameType.OPUS, sequence: 1, payload: Buffer.from([1]) });
+  const leave = (user: typeof users[number]) => ({ ...user, type: DiscordFrameType.USER_LEFT });
+  const publicBuild = edition === "public";
+  const socket = new Socket();
+  accept(socket);
+  send(socket, status, ...users.map(meta), ...users.map(opus));
+  assert.deepEqual(ingest.snapshot().sources.map(source => [source.userId, source.packets]),
+    users.slice(0, publicBuild ? 4 : 6).map(user => [user.userId, 1]));
+  assert.equal(factory.decoders.length, publicBuild ? 4 : 6);
+  const first = users[0];
+  const session = sessions.sessions.get(first.userId)!;
+  const channel = engine.channels.get(session.currentChannelId!)!;
+  sessions.setApproval(channel, first.userId, session.sessionGeneration, session.approvalRevision, true);
+  const returning = { ...first, sourceGeneration: 2 };
+  send(socket, meta(returning), leave(first), opus(returning));
+  assert.equal(sessions.sessions.get(first.userId)?.sessionApproval, "APPROVED");
+  assert.equal(ingest.snapshot().sources.find(source => source.userId === first.userId)?.packets, 1);
+  send(socket, leave(returning), meta(users[4]), meta(returning));
+  assert.equal(sessions.sessions.get(first.userId)?.online, !publicBuild);
+  send(socket, leave(users[4]), meta(returning), opus(returning));
+  assert.equal(sessions.sessions.get(first.userId)?.audioActive, true);
+  socket.emit("close");
+  assert.equal(ingest.runtimes.size, 0);
+  const nextSocket = new Socket();
+  accept(nextSocket);
+  send(nextSocket, status, meta(returning), opus(returning));
+  assert.equal(ingest.runtimes.size, 1);
+  assert.equal(sessions.sessions.get(first.userId)?.audioActive, true);
+});
 
 test("Discord IPC frame round-trips binary Opus payload", () => {
   const payload = Buffer.from([0xf8, 0xff, 0xfe]);

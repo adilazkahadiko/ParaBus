@@ -173,3 +173,8 @@ runtime\node.exe scripts/audit-corresponding-source.ts target\review-sources
 # 変更はローカルcommitへ記録してから、新しい出力先に組み立てる。
 runtime\node.exe scripts/assemble-review-package.ts <clean-ci-base> target\review-sources target\beta-output v0.1.0-beta.12
 ```
+## Edition selection
+
+Build from a clean, reviewed commit. Use `npm run stage:release -- --edition=public` or `npm run stage:release -- --edition=production` to select the application stage. The Windows assembler accepts the same final option. In the test-package workflow, select the edition when dispatching the build. A development checkout without build metadata uses Production Edition.
+
+Use the same edition for `npm run stage:source -- --edition=public` or `--edition=production`. The Windows assembler applies its selection to both the application and the corresponding source. Each stage records the edition and commit in `release-build-info.json`. Deliver the corresponding source, dependency source inputs, build scripts and third-party notices alongside each binary delivery under its existing licenses. Keep client settings, credentials, and case documentation outside the source and package inputs.

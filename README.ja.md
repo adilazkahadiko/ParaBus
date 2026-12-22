@@ -49,6 +49,8 @@ Botの準備は[Discord設定](docs/DISCORD_RX.md)を参照してください。
 
 ## ダウンロード
 
+一般利用向けの配布が始まったら、GitHub Releasesで **Public Edition** 表記のZIPを選んでください。RX BotとTX Botは各1台、Discordの同時受信は4人までです。DUPLEX BotはRXとTXの両方の枠を使います。画面上部でEditionを確認できます。下記は従来のbeta.12です。
+
 外部操作（Stream Deckなど）の使い方は[操作マニュアル](docs/manual.html#external-control)を参照してください。
 
 **Windows x64 ベータ版：[v0.1.0-beta.12](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.12)**

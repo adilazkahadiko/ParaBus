@@ -7,7 +7,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { SettingsStore } from "../services/router-core-sim/src/settings-store.ts";
 import type { BotRole } from "../packages/shared-types/src/index.ts";
-import { parseBotRackConfig } from "../services/discord-adapter/src/bot-config.ts";
+import { loadBotRackProfiles, parseBotRackConfig } from "../services/discord-adapter/src/bot-config.ts";
+import { edition } from "../packages/shared-types/src/edition.ts";
 
 function fixture(): { root: string; store: SettingsStore } {
   const root = mkdtempSync(join(tmpdir(), "dbr-settings-"));
@@ -18,6 +19,32 @@ function fixture(): { root: string; store: SettingsStore } {
   }] }));
   return { root, store: new SettingsStore(root, {}) };
 }
+
+test("edition validates second RX and TX in saved racks and SETUP", async t => {
+  const { root, store } = fixture();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const baseline = store.snapshot().bots[0];
+  const environment = { DISCORD_BOT_TOKEN_RX01: "example-one", DISCORD_BOT_TOKEN_BOT02: "example-two" };
+  for (const role of ["RX", "TX"] as const) {
+    const bots = [{ ...baseline, role }, { ...baseline, role, id: "BOT02", tokenEnv: "DISCORD_BOT_TOKEN_BOT02" }];
+    writeFileSync(store.rackPath, JSON.stringify({ bots }));
+    const saved = readFileSync(store.rackPath);
+    assert.equal(store.snapshot().bots.length, 2);
+    const load = () => loadBotRackProfiles(environment, store.rackPath);
+    const save = () => store.save({ bots: bots.map(bot => ({ ...bot, token: environment[bot.tokenEnv as keyof typeof environment] })) });
+    if (edition === "public") {
+      await assert.rejects(load, new RegExp(`maximum|at most 1 ${role}`));
+      await assert.rejects(save, /最大1台/);
+      assert.deepEqual(readFileSync(store.rackPath), saved);
+    } else {
+      assert.equal((await load()).length, 2);
+      assert.equal((await save()).bots.length, 2);
+    }
+  }
+  const mixed = [{ ...baseline }, { ...baseline, role: "TX", id: "BOT02", tokenEnv: "DISCORD_BOT_TOKEN_BOT02" }];
+  assert.equal(parseBotRackConfig(mixed, environment).length, 2);
+  assert.equal(parseBotRackConfig([{ ...baseline, role: "DUPLEX" }, { ...mixed[1], enabled: false }], environment).length, 1);
+});
 
 test("Settings reject non-token environment names before writing either settings file", async t => {
   const { root, store } = fixture();

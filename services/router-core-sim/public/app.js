@@ -561,6 +561,21 @@ function nextBotProfileId(prefix = "BOT") {
   return `${prefix}${Date.now().toString().slice(-6)}`;
 }
 
+function botRoleCounts(bots) {
+  const enabled = bots.filter((bot) => bot.enabled);
+  return {
+    rx: enabled.filter((bot) => bot.role !== "TX").length,
+    tx: enabled.filter((bot) => bot.role === "TX" || bot.role === "DUPLEX").length,
+  };
+}
+
+function publicBotLimitExceeded(bots) {
+  const limits = settingsSnapshot?.limits;
+  if (limits?.rx !== 1) return false;
+  const { rx, tx } = botRoleCounts(bots);
+  return rx > limits.rx || tx > limits.tx || bots.length > limits.total;
+}
+
 function updateBotProfileCount() {
   const cards = [...elements.botProfileList.querySelectorAll(".bot-profile-card")];
   const enabled = cards.filter((card) => card.querySelector('[data-setting="enabled"]').checked);
@@ -570,6 +585,11 @@ function updateBotProfileCount() {
   elements.botProfileCount.textContent = `RX ${rx}/${limits.rx} · TX ${tx}/${limits.tx} · 全${cards.length}/${limits.total}`;
   elements.addBotProfile.disabled = snapshot?.state === "ON_AIR" || snapshot?.state === "FAULT" || cards.length >= limits.total;
   for (const button of [elements.addTxProfile, elements.addDuplexProfile]) button.disabled = elements.addBotProfile.disabled;
+  if (limits.rx === 1) {
+    elements.addBotProfile.disabled ||= rx >= limits.rx;
+    elements.addTxProfile.disabled ||= tx >= limits.tx;
+    elements.addDuplexProfile.disabled ||= rx >= limits.rx || tx >= limits.tx;
+  }
   elements.addBotTokens.disabled = !settingsSnapshot || elements.addBotProfile.disabled;
   elements.bulkBotTokens.disabled = snapshot?.state === "ON_AIR" || snapshot?.state === "FAULT";
 }
@@ -577,6 +597,13 @@ function updateBotProfileCount() {
 function addBotProfile(prefix = "RX", guildId = "", role = "RX") {
   if (snapshot?.state === "ON_AIR" || snapshot?.state === "FAULT") return null;
   if (elements.botProfileList.querySelectorAll(".bot-profile-card").length >= (settingsSnapshot?.limits.total ?? 24)) return null;
+  if (settingsSnapshot?.limits?.rx === 1) {
+    const profiles = [...elements.botProfileList.querySelectorAll(".bot-profile-card")].map(card => ({
+      enabled: card.querySelector('[data-setting="enabled"]').checked,
+      role: card.querySelector('[data-setting="role"]').value,
+    }));
+    if (publicBotLimitExceeded([...profiles, { enabled: true, role }])) return null;
+  }
   elements.botProfileList.querySelector(".empty-state")?.remove();
   const profileId = nextBotProfileId(prefix);
   const card = createBotProfileCard({
@@ -614,6 +641,7 @@ function addBotProfileTokens() {
   let added = 0;
   for (const token of tokens.slice(0, available)) {
     const card = addBotProfile("RX", guildId);
+    if (!card) break;
     const input = card.querySelector('[data-setting="token"]');
     input.value = token;
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -826,6 +854,9 @@ async function importBotProfiles() {
       if (!bot || typeof bot.id !== "string" || !/^[A-Za-z0-9_-]{1,32}$/.test(bot.id) || seen.has(bot.id) || typeof bot.label !== "string" || !bot.label.trim() || bot.label.length > 80 || !["RX", "TX", "DUPLEX", "SPARE"].includes(bot.role)
         || ![bot.guildId, bot.voiceChannelId].every(id => typeof id === "string" && (id === "" || /^\d{17,20}$/.test(id))) || typeof bot.enabled !== "boolean") throw new Error();
       seen.add(bot.id);
+    }
+    if (settingsSnapshot.limits.rx === 1 && publicBotLimitExceeded(parsed.bots)) {
+      return showNotice("Public EditionではRX BotとTX Botを各1台まで使用できます", true);
     }
     // File reading is asynchronous: recheck the live safety state afterwards.
     if (["ON_AIR", "FAULT"].includes(snapshot?.state)) return;
@@ -1603,6 +1634,10 @@ async function saveBotProfiles(event, section = 'bots') {
   if (!form.reportValidity()) return;
   const cards = [...elements.botProfileList.querySelectorAll(".bot-profile-card")];
   const bots = cards.map(botSettingsFromCard);
+  if (section === 'bots' && settingsSnapshot.limits?.rx === 1 && publicBotLimitExceeded(bots)) {
+    showNotice("Public EditionではRX BotとTX Botを各1台まで設定できます", true);
+    return;
+  }
   const tokenChanged = bots.some((bot) => Boolean(bot.token));
   const prompt = section !== 'bots' ? 'アプリ設定をこのPCへ保存しますか？変更は次回起動から反映されます。' : tokenChanged
     ? "Bot設定と新しいTokenをこのPCへ保存しますか？\nTokenは保存後に再表示されません。接続は各Botの「接続確認」で開始します。"
@@ -3394,6 +3429,21 @@ function renderDesktopAccess() {
 function render(currentSnapshot) {
   resetRememberedApprovals.disabled = !localSettingsAvailable || currentSnapshot.state !== 'SETUP' || !controlReady();
   snapshot = currentSnapshot;
+  const edition = currentSnapshot.runtimeInfo?.editionName;
+  if (edition) {
+    document.querySelector("#edition-name").textContent = edition;
+    document.title = `ParaBus ${edition}`;
+  }
+  const capacity = document.querySelector("#receiver-capacity");
+  const receiverLimit = currentSnapshot.runtimeInfo?.receiverLimit;
+  capacity.hidden = receiverLimit == null;
+  if (receiverLimit != null) {
+    const receiving = currentSnapshot.discord?.sources?.length ?? 0;
+    const text = receiving >= receiverLimit
+      ? `受信 ${receiving}/${receiverLimit} · 上限到達（新規受付停止）`
+      : `受信 ${receiving}/${receiverLimit}`;
+    if (capacity.textContent !== text) capacity.textContent = text;
+  }
   if (pendingConfirmation && !confirmationIsCurrent()) {
     finishConfirmation(false);
     showNotice("状態が変わりました。対象を確認してもう一度操作してください", true);

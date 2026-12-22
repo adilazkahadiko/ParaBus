@@ -7,9 +7,11 @@ import { parseEnv } from "node:util";
 import type { BotRole, TxAudioMode, TxSubtype } from "../../../packages/shared-types/src/index.ts";
 import { isTxDestination } from "../../../packages/shared-types/src/index.ts";
 
-export const SETTINGS_MAX_RX_BOTS = 24;
-export const SETTINGS_MAX_TX_BOTS = 22;
-export const SETTINGS_MAX_BOTS = 24;
+import { botLimits } from "../../../packages/shared-types/src/edition.ts";
+
+export const SETTINGS_MAX_RX_BOTS = botLimits.rx;
+export const SETTINGS_MAX_TX_BOTS = botLimits.tx;
+export const SETTINGS_MAX_BOTS = botLimits.total;
 
 export interface PublicBotSettings {
   txDestination?: string | null;
@@ -174,7 +176,8 @@ export class SettingsStore {
         };
       }
     }
-    const bots = entries.slice(0, SETTINGS_MAX_BOTS).map((entry, index): PublicBotSettings => {
+    // Keep existing Production profiles visible so operators can repair an oversized rack.
+    const bots = entries.slice(0, 24).map((entry, index): PublicBotSettings => {
       const id = stringValue(entry.id) || `RX${String(index + 1).padStart(2, "0")}`;
       const role = entry.role === "TX" || entry.role === "DUPLEX" || entry.role === "SPARE" ? entry.role : "RX";
       const tokenEnv = stringValue(entry.tokenEnv) || tokenEnvironmentName(id);

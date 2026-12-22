@@ -52,6 +52,8 @@ and [Discord bot setup](docs/DISCORD_RX.md).
 
 ## Download
 
+For general distribution, choose a ZIP marked **Public Edition** in GitHub Releases when available. It supports one RX Bot, one TX Bot and four simultaneous Discord participants. A DUPLEX Bot uses both Bot allowances. The operator console displays the edition and shows when all four receive slots are occupied. The legacy download below is beta.12.
+
 **Windows x64 beta: [v0.1.0-beta.12](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.12)**
 
 Guide updated 2026-12-10 (Japan time).

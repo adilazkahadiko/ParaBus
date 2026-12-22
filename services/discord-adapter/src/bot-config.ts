@@ -5,9 +5,11 @@ import type { BotRole, TxAudioMode, TxSubtype } from "../../../packages/shared-t
 import { isTxDestination } from "../../../packages/shared-types/src/index.ts";
 import { AdapterTokenCache, TOKEN_REENTRY_MESSAGE, type TokenProtection, tokenProtection } from "./token-protection.ts";
 
-export const MAX_RX_BOTS = 24;
-export const MAX_TX_BOTS = 22;
-export const MAX_BOT_CONNECTIONS = 24;
+import { botLimits } from "../../../packages/shared-types/src/edition.ts";
+
+export const MAX_RX_BOTS = botLimits.rx;
+export const MAX_TX_BOTS = botLimits.tx;
+export const MAX_BOT_CONNECTIONS = botLimits.total;
 
 export function isTxCapableRole(role: BotRole): boolean {
   return role === "TX" || role === "DUPLEX";

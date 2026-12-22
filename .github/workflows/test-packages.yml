@@ -8,6 +8,11 @@ on:
         description: Build only the Windows test package
         type: boolean
         default: false
+      edition:
+        description: ParaBus Edition
+        type: choice
+        options: [production, public]
+        default: production
 
 permissions:
   contents: read
@@ -77,7 +82,9 @@ jobs:
           npm run test:core-ipc
 
       - name: Stage audited release files
-        run: npm run stage:release
+        env:
+          PARABUS_BUILD_EDITION: ${{ inputs.edition }}
+        run: npm run stage:release -- "--edition=$PARABUS_BUILD_EDITION"
 
       - name: Assemble self-contained package
         run: |

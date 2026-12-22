@@ -40,6 +40,7 @@ import { MixerStateStore } from "./mixer-state-store.ts";
 import { ParticipantDataManager } from "./participant-data.ts";
 import { createParticipantDataHandler } from "./participant-data-api.ts";
 import { runtimeInfo } from "./runtime-info.ts";
+import { editionName, publicReceiverLimit } from "../../../packages/shared-types/src/edition.ts";
 import { createSupportBundle, openSupportDirectory, supportDiagnostics } from "./support-bundle.ts";
 import { loadBotRackConfig, loadBotRackEnvironment } from "../../discord-adapter/src/bot-config.ts";
 import {
@@ -127,7 +128,7 @@ try {
 } catch {
   // Keep SETUP available when an incomplete/invalid Bot configuration needs repair.
 }
-const startupInfo = runtimeInfo(projectDirectory, startupBotConfig, startedAt);
+const startupInfo = { ...runtimeInfo(projectDirectory, startupBotConfig, startedAt), editionName, receiverLimit: publicReceiverLimit };
 operationalLog.append({
   level: "INFO", at: startupInfo.startedAt,
   message: `ParaBus startup: commit=${startupInfo.buildCommit?.slice(0, 12) ?? "unknown"} PC=${startupInfo.pcRole} started=${startupInfo.startedAt}`,

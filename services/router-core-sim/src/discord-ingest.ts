@@ -2,6 +2,7 @@ import { consoleErrorSummary } from "../../../packages/process-lifecycle/src/con
 import { createServer, type Server, type Socket } from "node:net";
 import { ControlCommandError } from "./control-error.ts";
 import { MAX_DISCORD_RX_CHANNELS, MAX_RX_CHANNELS, type BotRole, type DiscordBotHealth, type DiscordIngestSnapshot, type DiscordRxIpcSnapshot, type DiscordTxSnapshot, type LogLevel, type ReceiverOwnershipSnapshot, type TxAudioMode, type TxSubtype } from "../../../packages/shared-types/src/index.ts";
+import { publicReceiverLimit } from "../../../packages/shared-types/src/edition.ts";
 import {
   DiscordFrameDecoder,
   DiscordFrameType,
@@ -1393,6 +1394,10 @@ export class DiscordIngestServer {
     let runtime = this.runtimes.get(id);
     let channel = this.engine.channels.get(id);
     if (!runtime) {
+      // Admission and membership creation are synchronous. A participant
+      // moving receivers can reuse their slot, even if the rack is full.
+      if (publicReceiverLimit !== null && this.runtimes.size >= publicReceiverLimit
+        && ![...this.runtimes.values()].some(active => active.userId === frame.userId)) return null;
       if (this.runtimes.size >= MAX_DISCORD_RX_CHANNELS || this.engine.channels.size >= MAX_RX_CHANNELS) {
         if (!this.#capacityRejectedSources.has(id)) {
           this.#capacityRejectedSources.add(id);

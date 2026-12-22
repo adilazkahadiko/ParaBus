@@ -11,11 +11,15 @@ import { omitCrashDiagnostics } from "./omit-crash-diagnostics.ts";
 import { verifyNativeInputs, verifyArtifactSourceInputs } from "./native-inputs.ts";
 import { overlayJavaScriptUpdates } from "./release-js-overlays.ts";
 import { verifyCollectedSources } from "./verified-source.ts";
+import { edition as sourceEdition, parseEdition } from "../packages/shared-types/src/edition.ts";
 
 const repo = resolve(import.meta.dirname, "..");
-assert.ok(process.argv.length === 5 || process.argv.length === 6, "Usage: node scripts/assemble-review-package.ts <clean-ci-base> <collected-sources> <new-output-root> [vX.Y.Z-beta.N]");
+const args = process.argv.slice(2);
+const editionOption = args.at(-1)?.startsWith("--edition=") ? args.pop() : undefined;
+const edition = editionOption ? parseEdition(editionOption.slice("--edition=".length)) : sourceEdition;
+assert.ok(args.length === 3 || args.length === 4, "Usage: node scripts/assemble-review-package.ts <clean-ci-base> <collected-sources> <new-output-root> [vX.Y.Z-beta.N] [--edition=public|production]");
 assert.equal(process.versions.node, "22.23.4");
-const base = resolve(process.argv[2]), sources = resolve(process.argv[3]), output = resolve(process.argv[4]);
+const base = resolve(args[0]), sources = resolve(args[1]), output = resolve(args[2]);
 assert.ok(!existsSync(output), "Output already exists; choose a new directory");
 verifyCollectedSources(sources);
 const git = (args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 }).trim();
@@ -39,12 +43,14 @@ assert.equal(hash(node), "dccc52de28d8df2ee22d2062424f8c563070d95d8ad70c54c4bf01
 assert.ok(existsSync(nodeLicense));
 const nodeSourceLicense = execFileSync(archiveTool(), ["-xOf", join(sources, "node/node-v22.23.4.tar.xz"), "node-v22.23.4/LICENSE"], { encoding: "utf8", maxBuffer: 1024 * 1024 });
 assert.equal(readFileSync(nodeLicense, "utf8").replaceAll("\r\n", "\n"), nodeSourceLicense.replaceAll("\r\n", "\n"));
-const version = process.argv[5];
+const version = args[3];
 if (version) {
   assert.match(version, /^v\d+\.\d+\.\d+-beta\.[1-9]\d*$/);
   assert.equal(version.split("-")[0], `v${JSON.parse(readFileSync(join(repo, "package.json"), "utf8")).version}`, "Beta version must match the application base version");
 }
-const name = version ? `ParaBus-windows-x64-${version}` : `ParaBus-review-windows-x64-${commit.slice(0, 12)}`;
+const editionSuffix = editionOption ? `-${edition}` : "";
+const name = version ? `ParaBus-windows-x64-${version}${editionSuffix}`
+  : `ParaBus-review-windows-x64-${commit.slice(0, 12)}${editionSuffix}`;
 mkdirSync(output, { recursive: true });
 const handoff = join(output, name), app = join(handoff, "ParaBus"), source = join(output, "corresponding-source");
 mkdirSync(handoff); mkdirSync(source);
@@ -55,7 +61,7 @@ assert.equal(hash(rustSource), nativeLock.binaries.find(entry => entry.path === 
 mkdirSync(join(repo, "target"), { recursive: true });
 const rustStage = mkdtempSync(join(repo, "target/native-reuse-"));
 cpSync(rustSource, join(rustStage, "router-core.exe"));
-const stage = stageRelease(repo, { rustBinaryPath: join(rustStage, "router-core.exe") });
+const stage = stageRelease(repo, { edition, rustBinaryPath: join(rustStage, "router-core.exe") });
 cpSync(stage.stageDirectory, app, { recursive: true, errorOnExist: true });
 for (const path of ["node_modules", "native-source", "ParaBus.exe"]) cpSync(join(base, path), join(app, path), { recursive: true, errorOnExist: true });
 const packageLock = JSON.parse(readFileSync(join(repo, "package-lock.json"), "utf8"));
@@ -66,7 +72,7 @@ omitCrashDiagnostics(app);
 mkdirSync(join(app, "runtime")); cpSync(node, join(app, "runtime/node.exe")); cpSync(nodeLicense, join(app, "runtime/NODE_LICENSE"));
 const nodeInfo = { version: "22.23.4", abi: 127, sourceArchiveUrl: "https://nodejs.org/dist/v22.23.4/node-v22.23.4-win-x64.zip", archiveSha256: "cbc74b5e0982c9dbb41525fd8fb5dcd32fbee237863f7829072f4639a1ce5f20", executableSha256: hash(node), licenseSha256: hash(nodeLicense) };
 json(join(app, "runtime/node-provenance.json"), nodeInfo);
-json(join(app, "release-build-info.json"), { schemaVersion: 1, buildCommit: commit, ...(version ? { releaseVersion: version } : {}), nodeVersion: "22.23.4", nativeBuildCommit: baseCommit, assembly: version ? "public-beta-package" : "individual-review-package" });
+json(join(app, "release-build-info.json"), { schemaVersion: 1, buildCommit: commit, edition, ...(version ? { releaseVersion: version } : {}), nodeVersion: "22.23.4", nativeBuildCommit: baseCommit, assembly: version ? "public-beta-package" : "individual-review-package" });
 const binaries = files(app).filter(path => /\.(exe|dll|node|lib)$/i.test(path));
 for (const path of binaries.filter(p => p !== "runtime/node.exe")) assert.equal(hash(join(app, path)), hash(join(base, path)), `Unexpected binary change: ${path}`);
 for (const entry of nativeLock.binaries) assert.equal(hash(join(app, entry.path)), entry.sha256, `Unreviewed native artifact: ${entry.path}`);
@@ -96,7 +102,7 @@ cpSync(join(repo, "docs/WINDOWS_BETA.txt"), join(handoff, "README-FIRST.txt"));
 cpSync(join(repo, "docs/WINDOWS_BETA.txt"), join(app, "README-FIRST.txt"));
 // Keep the operator notice in both runtime docs and the corresponding-source inventory.
 cpSync(join(repo, "docs/OPERATOR_PRIVACY.ja.md"), join(app, "docs/OPERATOR_PRIVACY.ja.md"));
-const appSource = stageRelease(repo, { sourceOnly: true });
+const appSource = stageRelease(repo, { edition, sourceOnly: true });
 cpSync(appSource.stageDirectory, join(source, "app"), { recursive: true });
 cpSync(sources, source, { recursive: true });
 cpSync(join(app, "native-source"), join(source, "native-source"), { recursive: true });

@@ -656,6 +656,8 @@ export interface OperatorHealthSnapshot {
 }
 
 export interface RuntimeInfoSnapshot {
+  editionName?: "Public Edition" | "Production Edition";
+  receiverLimit?: number | null;
   buildCommit: string | null;
   pcRole: "RX" | "TX" | "MIXED" | "UNCONFIGURED";
   startedAt: string;
