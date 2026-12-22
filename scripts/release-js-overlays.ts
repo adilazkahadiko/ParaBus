@@ -14,6 +14,8 @@ export interface PackageLock { packages: Record<string, PackageEntry> }
 const reviewed = new Map([
   ["node_modules/undici", { from: "6.29.0", version: "6.29.1", integrity: "sha512-EvRlUt/QqAEvXdQeRMYUfwOQsfzpDztykrG2owGEE/rBOBoYv9uF39ZzsNDh4lTFHhTr2XOZjKkYgueD12ZmGA==" }],
   ["node_modules/brace-expansion", { from: "1.1.18", version: "1.1.21", integrity: "sha512-9zeA+KLZNNzglF2TPKRQEDyx6Yby7daAkuy8MiPzpXPsYDWi/DRM8jmwUDxokQjYqBpv5DgPiwD4h4ZZSy1Ujw==" }],
+  ["node_modules/tar", { from: "7.5.22", version: "7.5.24", integrity: "sha512-to/OxuCk5DeVONcjjODT7aeoRq5NIPPlfPc0tNML+wLlnf6u5BcJz97Uukv3pT3jzorkFhUevylkAiBr+ZmV2w==" }],
+  ["node_modules/ws", { from: "8.21.3", version: "8.23.4", integrity: "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==" }],
 ]);
 const omitted = (path: string) => path.split("/").includes("segfault-handler");
 const supported = (values: string[] | undefined, value: string) => !values || (!values.includes(`!${value}`) && (!values.some(v => !v.startsWith("!")) || values.includes(value)));

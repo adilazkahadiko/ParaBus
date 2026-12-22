@@ -77,7 +77,7 @@ test("release manifest includes canonical desktop entry and its complete asset g
 test("release stage copies only manifest allowlist entries and omits fake ignored secrets", () => {
   const root = fakeRepository();
   try {
-    const result = stageRelease(root, releaseOptions(root, { edition: "public", trackedFiles: [".env", "README.md", "app/main.ts", "release/release-manifest.json"], unstagedFiles: [".env"] }));
+    const result = stageRelease(root, { ...releaseOptions(root, { trackedFiles: [".env", "README.md", "app/main.ts", "release/release-manifest.json"], unstagedFiles: [".env"] }), edition: "public" });
     assert.deepEqual(result.entries, ["README.md", "app/main.ts", "bin/router-core.exe", "release-audit.json", "release-build-info.json", "release-manifest-lock.json", "release/release-manifest.json"]);
     assert.equal(result.entries.some((entry) => entry === ".env"), false);
     assert.equal(readFileSync(join(result.stageDirectory, "bin", "router-core.exe"), "utf8"), "fake read-only management binary\n");

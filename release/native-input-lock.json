@@ -143,11 +143,11 @@
   "dependencyManifests": [
     {
       "path": "package.json",
-      "canonicalSha256": "cf04d674a4d14f386f7c5cfb96372eb7451e376f054e8b2dba140e0b10301f4b"
+      "canonicalSha256": "206cc554ec67d0f06ee16ab04948d2d3244810c30f375ad66347d36fb2682653"
     },
     {
       "path": "package-lock.json",
-      "canonicalSha256": "662f86dfb03a50fb8a228f996a843986443c82419e647db66743e31a2b6d88d3"
+      "canonicalSha256": "d494dfdfd4b5e9e5d1c85425a97300f5fb403d8e74cc37d7e903ee4aac85f1b2"
     }
   ],
   "artifactSourceCommit": "28d27a491d21eee718237af1bcbf7c334ed9447f",
