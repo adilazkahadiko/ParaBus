@@ -61,7 +61,7 @@ assert.equal(hash(rustSource), nativeLock.binaries.find(entry => entry.path === 
 mkdirSync(join(repo, "target"), { recursive: true });
 const rustStage = mkdtempSync(join(repo, "target/native-reuse-"));
 cpSync(rustSource, join(rustStage, "router-core.exe"));
-const stage = stageRelease(repo, { edition, rustBinaryPath: join(rustStage, "router-core.exe") });
+const stage = stageRelease(repo, { edition, releaseVersion: version, rustBinaryPath: join(rustStage, "router-core.exe") });
 cpSync(stage.stageDirectory, app, { recursive: true, errorOnExist: true });
 for (const path of ["node_modules", "native-source", "ParaBus.exe"]) cpSync(join(base, path), join(app, path), { recursive: true, errorOnExist: true });
 const packageLock = JSON.parse(readFileSync(join(repo, "package-lock.json"), "utf8"));
@@ -72,7 +72,7 @@ omitCrashDiagnostics(app);
 mkdirSync(join(app, "runtime")); cpSync(node, join(app, "runtime/node.exe")); cpSync(nodeLicense, join(app, "runtime/NODE_LICENSE"));
 const nodeInfo = { version: "22.23.4", abi: 127, sourceArchiveUrl: "https://nodejs.org/dist/v22.23.4/node-v22.23.4-win-x64.zip", archiveSha256: "cbc74b5e0982c9dbb41525fd8fb5dcd32fbee237863f7829072f4639a1ce5f20", executableSha256: hash(node), licenseSha256: hash(nodeLicense) };
 json(join(app, "runtime/node-provenance.json"), nodeInfo);
-json(join(app, "release-build-info.json"), { schemaVersion: 1, buildCommit: commit, edition, ...(version ? { releaseVersion: version } : {}), nodeVersion: "22.23.4", nativeBuildCommit: baseCommit, assembly: version ? "public-beta-package" : "individual-review-package" });
+json(join(app, "release-build-info.json"), { schemaVersion: 1, buildCommit: commit, edition, releaseVersion: version, nodeVersion: "22.23.4", nativeBuildCommit: baseCommit, assembly: version ? `${edition}-beta-package` : "individual-review-package" });
 const binaries = files(app).filter(path => /\.(exe|dll|node|lib)$/i.test(path));
 for (const path of binaries.filter(p => p !== "runtime/node.exe")) assert.equal(hash(join(app, path)), hash(join(base, path)), `Unexpected binary change: ${path}`);
 for (const entry of nativeLock.binaries) assert.equal(hash(join(app, entry.path)), entry.sha256, `Unreviewed native artifact: ${entry.path}`);
@@ -98,11 +98,26 @@ const binaryOrigin = (path: string) => {
 json(join(app, "component-provenance.json"), { schemaVersion: 2, applicationSourceCommit: commit, javaScriptUpdates, assembledAt: new Date().toISOString(), node: nodeInfo, nativeOrigin: { artifactCommit: baseCommit, workflowRun: nativeLock.workflowRun, workflowRunVisibility: "private", note: "Archived CI link requires private-repository access. Unchanged native components reused; not rebuilt on this PC. Supplied source bytes are verified after normalizing CRLF to LF, without requiring access to legacy Git history. Node ABI 127 retained." }, omitted: ["segfault-handler", "StackWalker crash hook"], binaries: binaries.map(path => ({ path, sha256: hash(join(app, path)), ...binaryOrigin(path) })) });
 cpSync(join(sources, "THIRD_PARTY_ARCHIVE_NOTICES.txt"), join(app, "THIRD_PARTY_ARCHIVE_NOTICES.txt"));
 cpSync(join(sources, "DEPENDENCY_LICENSE_INVENTORY.json"), join(app, "DEPENDENCY_LICENSE_INVENTORY.json"));
-cpSync(join(repo, "docs/WINDOWS_BETA.txt"), join(handoff, "README-FIRST.txt"));
-cpSync(join(repo, "docs/WINDOWS_BETA.txt"), join(app, "README-FIRST.txt"));
+const distribution = `ParaBus ${edition === "production" ? "Production" : "Public"} Edition Windows x64 ${version ?? commit.slice(0, 12)}`;
+const readme = edition === "public" ? readFileSync(join(repo, "docs/WINDOWS_BETA.txt"), "utf8") : `${distribution}
+
+所有者向けの非公開Production配布です。受領したZIPを配布元のSHA256SUMS.txtと照合し、新しいフォルダーへ展開してください。
+ParaBus.exeを起動し、通知領域から操作画面を開きます。Production EditionとSTATUSの版を確認してください。
+Windows x64用です。Node.jsの別途導入は不要です。ASIOを使う場合は機器メーカーの64bitドライバーを導入してください。
+SETUPで案件専用のBot、接続先、音声機器を設定します。RXは最大24台、TXは最大22台、合計最大24台です。Public版の同時受信4人制限はありません。
+録音の同意と保存先の容量を確認し、長時間収録は4 GiBに余裕を持たせてSessionを分けます。終了前に録音停止と保存を確認してください。
+更新時は旧版を正常終了し、旧フォルダーと録音を保全します。異常時は新版を正常終了し、旧フォルダーから再起動して接続先と音声経路を確認します。
+実Discord、ASIO/WASAPIの物理入出力、実案件での長時間録音は納品前に対象環境で検証してください。
+EXEは未署名です。Windowsの保護設定を維持し、起動が拒否されたら運用担当へ連絡してください。
+対応ソースと第三者表記はZIP内のcorresponding-source.zip、操作方法はParaBus/docs/manual.htmlを参照してください。
+`;
+writeFileSync(join(handoff, "README-FIRST.txt"), readme);
+writeFileSync(join(app, "README-FIRST.txt"), readme);
+const sourceGuide = `${distribution}\n\n${readFileSync(join(repo, "docs/CORRESPONDING_SOURCE.txt"), "utf8")}`;
+writeFileSync(join(app, "docs/CORRESPONDING_SOURCE.txt"), sourceGuide);
 // Keep the operator notice in both runtime docs and the corresponding-source inventory.
 cpSync(join(repo, "docs/OPERATOR_PRIVACY.ja.md"), join(app, "docs/OPERATOR_PRIVACY.ja.md"));
-const appSource = stageRelease(repo, { edition, sourceOnly: true });
+const appSource = stageRelease(repo, { edition, releaseVersion: version, sourceOnly: true });
 cpSync(appSource.stageDirectory, join(source, "app"), { recursive: true });
 cpSync(sources, source, { recursive: true });
 cpSync(join(app, "native-source"), join(source, "native-source"), { recursive: true });
@@ -116,7 +131,7 @@ mkdirSync(join(source, "binary-origin"));
 execFileSync("git", ["archive", "--format=zip", `--output=${join(source, "binary-origin", "verified-native-source-inputs.zip")}`, nativeSourceCommit, "--", ...priorFiles], { cwd: repo });
 writeFileSync(join(source, "binary-origin/native-input-lock.json"), execFileSync("git", ["show", `${nativeSourceCommit}:release/native-input-lock.json`], { cwd: repo }));
 writeFileSync(join(source, "binary-origin/README.txt"), "Legacy private native artifact commit: " + baseCommit + "\nThe archive contains build inputs from the public baseline 28d27a491d21eee718237af1bcbf7c334ed9447f verified against the original CI sources. Current application dependencies and packaging documentation are supplied separately in app/. Normalize CRLF line endings to LF before computing source text SHA-256 values in native-input-lock.json; Windows script entries may be archived with CRLF. The archived CI URL requires private-repository access; all required source inputs are supplied here without that access. The original private Git history is not required or supplied. This is source correspondence, not an independent native rebuild.\n");
-cpSync(join(repo, "docs/CORRESPONDING_SOURCE.txt"), join(source, "README.txt"));
+writeFileSync(join(source, "README.txt"), sourceGuide);
 assert.ok(existsSync(join(source, "app/docs/OPERATOR_PRIVACY.ja.md")), "Operator privacy guide missing from corresponding source");
 json(join(source, "SOURCE_INVENTORY.json"), { applicationSourceCommit: commit, binaryOriginCommit: baseCommit, files: files(source).map(path => ({ path, sha256: hash(join(source, path)) })) });
 const forbidden = /(^|\/)(?:\.env|discord-bots\.json|user-profiles\.json|mixer-state\.json(?:\.[^/]*)?|receiver-owners\.json|scenes\.json|tokens\.json|secrets\.json|credentials\.json|\.git|logs|recordings|support|segfault-handler)(\/|$)/i;

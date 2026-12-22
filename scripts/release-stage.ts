@@ -20,6 +20,7 @@ export interface ReleaseStageResult {
 }
 
 interface StageOptions {
+  releaseVersion?: string;
   edition?: Edition;
   buildCommit?: string;
   sourceOnly?: boolean;
@@ -249,7 +250,7 @@ export function stageRelease(root = resolve(import.meta.dirname, ".."), options:
     hashes.push({ path: managementBinary.entry, sha256: sha256(binaryDestination) });
   }
   const buildInfoPath = resolve(pending, "release-build-info.json");
-  writeFileSync(buildInfoPath, `${JSON.stringify({ schemaVersion: 1, buildCommit, edition }, null, 2)}\n`, "utf8");
+  writeFileSync(buildInfoPath, `${JSON.stringify({ schemaVersion: 1, buildCommit, edition, releaseVersion: options.releaseVersion }, null, 2)}\n`, "utf8");
   hashes.push({ path: "release-build-info.json", sha256: sha256(buildInfoPath) });
   writeFileSync(resolve(pending, "release-manifest-lock.json"), `${JSON.stringify({ manifest: MANIFEST_PATH, files: hashes }, null, 2)}\n`, "utf8");
   const expectedEntries = [...stageEntries(pending), "release-audit.json"].sort();

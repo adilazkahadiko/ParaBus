@@ -66,7 +66,12 @@ class WavFloatWriter {
   readonly sampleRate: number;
   readonly stream: WriteStream;
   dataBytes = 0;
+  #pendingBytes = 0;
   #finalized = false;
+
+  get acceptedDataBytes(): number {
+    return this.dataBytes + this.#pendingBytes;
+  }
 
   constructor(path: string, sampleRate: number, onError: (error: Error) => void) {
     this.path = path;
@@ -78,10 +83,15 @@ class WavFloatWriter {
 
   async write(buffer: Buffer): Promise<void> {
     if (this.#finalized) return;
-    await new Promise<void>((resolve, reject) => {
-      this.stream.write(buffer, (error) => error ? reject(error) : resolve());
-    });
-    this.dataBytes += buffer.length;
+    this.#pendingBytes += buffer.length;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        this.stream.write(buffer, (error) => error ? reject(error) : resolve());
+      });
+      this.dataBytes += buffer.length;
+    } finally {
+      this.#pendingBytes -= buffer.length;
+    }
   }
 
   async finalize(): Promise<void> {
@@ -203,7 +213,7 @@ export class RecorderManager {
 
   captureBlock(): void {
     if (this.state !== "RECORDING") return;
-    if (this.tracks.some((track) => track.writer.dataBytes + ((this.queue.length + 1) * this.engine.blockSize * 4) > 0xffff_ff00)) {
+    if (this.tracks.some((track) => track.writer.acceptedDataBytes + ((this.queue.length + 1) * this.engine.blockSize * 4) > 0xffff_ff00)) {
       this.fail(new Error("WAVの4 GiB上限に達するため録音を停止しました。新しいSessionを開始してください"));
       return;
     }

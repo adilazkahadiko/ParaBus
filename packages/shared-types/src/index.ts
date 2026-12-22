@@ -656,6 +656,7 @@ export interface OperatorHealthSnapshot {
 }
 
 export interface RuntimeInfoSnapshot {
+  appVersion?: string;
   editionName?: "Public Edition" | "Production Edition";
   receiverLimit?: number | null;
   buildCommit: string | null;

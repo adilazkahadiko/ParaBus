@@ -3248,7 +3248,8 @@ function statusGuidance(currentSnapshot) {
 
 function renderStatus(currentSnapshot) {
   const runtime = currentSnapshot.runtimeInfo;
-  elements.statusRuntimeInfo.textContent = `BUILD ${runtime?.buildCommit ?? "unknown"} · 起動時のPC ROLE ${runtime?.pcRole ?? "UNCONFIGURED"} · START (UTC) ${runtime?.startedAt ?? "—"}`;
+  const version = runtime?.appVersion ? `v${runtime.appVersion} · ` : "";
+  elements.statusRuntimeInfo.textContent = `${version}BUILD ${runtime?.buildCommit ?? "unknown"} · 起動時のPC ROLE ${runtime?.pcRole ?? "UNCONFIGURED"} · START (UTC) ${runtime?.startedAt ?? "—"}`;
   const health = currentSnapshot.operatorHealth;
   const guidance = statusGuidance(currentSnapshot);
   const mainDevice = currentSnapshot.output?.devices?.find((device) => device.id === currentSnapshot.output.selectedDeviceId);

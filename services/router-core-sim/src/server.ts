@@ -128,7 +128,9 @@ try {
 } catch {
   // Keep SETUP available when an incomplete/invalid Bot configuration needs repair.
 }
-const startupInfo = { ...runtimeInfo(projectDirectory, startupBotConfig, startedAt), editionName, receiverLimit: publicReceiverLimit };
+const runtimeIdentity = runtimeInfo(projectDirectory, startupBotConfig, startedAt);
+const appVersion = runtimeIdentity.appVersion ?? JSON.parse(readFileSync(join(projectDirectory, "package.json"), "utf8")).version as string;
+const startupInfo = { ...runtimeIdentity, appVersion, editionName, receiverLimit: publicReceiverLimit };
 operationalLog.append({
   level: "INFO", at: startupInfo.startedAt,
   message: `ParaBus startup: commit=${startupInfo.buildCommit?.slice(0, 12) ?? "unknown"} PC=${startupInfo.pcRole} started=${startupInfo.startedAt}`,
@@ -158,7 +160,7 @@ const externalControl = new ExternalControlServer({
   configuredTx: startupSettings.bots.filter(bot => bot.role === "TX" || bot.role === "DUPLEX").map(bot => ({ profileId: bot.id, destination: bot.txDestination ?? null })),
   store: new ExternalDeviceStore(settingsRoot), execute: executeControlCommand,
   onChange: () => externalStateBroadcast.schedule(),
-  version: JSON.parse(readFileSync(join(projectDirectory, "package.json"), "utf8")).version,
+  version: appVersion,
   log: message => operationalLog.append({ at: new Date().toISOString(), level: "INFO", message }),
 });
 const lanControl = new LanControl(settingsRoot, externalControl, () => [port, externalControl.port, externalControl.store.port, startupSettings.tablet.port], undefined, undefined, message => control.recordExternalEvent('WARNING', message));

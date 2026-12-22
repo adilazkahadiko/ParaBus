@@ -11,7 +11,7 @@ test("runtime identity classifies enabled Bot roles and retains the full release
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const startedAt = new Date("2026-10-05T00:00:00.000Z");
   const buildCommit = "0123456789abcdef0123456789abcdef01234567";
-  writeFileSync(join(root, "release-build-info.json"), JSON.stringify({ schemaVersion: 1, buildCommit }));
+  writeFileSync(join(root, "release-build-info.json"), JSON.stringify({ schemaVersion: 1, buildCommit, releaseVersion: "v0.1.0-beta.13" }));
   const role = (bots: Parameters<typeof runtimeInfo>[1]) => runtimeInfo(root, bots, startedAt).pcRole;
   assert.equal(role([{ role: "RX", enabled: true }, { role: "TX", enabled: false }]), "RX");
   assert.equal(role([{ role: "TX", enabled: true }, { role: "RX", enabled: false }]), "TX");
@@ -24,7 +24,7 @@ test("runtime identity classifies enabled Bot roles and retains the full release
   const log = new OperationalLog(root);
   log.append({ at: info.startedAt, level: "INFO", message: "ParaBus startup", runtimeInfo: info });
   await log.close();
-  assert.deepEqual(JSON.parse(readFileSync(log.pathFor(), "utf8")).runtimeInfo, { buildCommit, pcRole: "TX", startedAt: startedAt.toISOString() });
+  assert.deepEqual(JSON.parse(readFileSync(log.pathFor(), "utf8")).runtimeInfo, { buildCommit, appVersion: "0.1.0-beta.13", pcRole: "TX", startedAt: startedAt.toISOString() });
 });
 
 test("missing or malformed release metadata displays an unknown commit without requiring Git", (t) => {

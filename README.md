@@ -54,12 +54,12 @@ and [Discord bot setup](docs/DISCORD_RX.md).
 
 **Public Edition** supports one RX Bot, one TX Bot and four simultaneous Discord participants. A DUPLEX Bot uses both Bot allowances. The operator console displays the edition and shows when all four receive slots are occupied.
 
-**Windows x64 Public Edition: [v0.1.0-beta.13](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.13)**
+**Windows x64 Public Edition: [v0.1.0-beta.14](https://github.com/adilazkahadiko/ParaBus/releases/tag/v0.1.0-beta.14)**
 
 Guide updated 2026-12-22 (Japan time).
 
-[Download Public Edition](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.13/ParaBus-windows-x64-v0.1.0-beta.13-public.zip) ·
-[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.13/SHA256SUMS.txt)
+[Download Public Edition](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.14/ParaBus-windows-x64-v0.1.0-beta.14-public.zip) ·
+[SHA256SUMS.txt](https://github.com/adilazkahadiko/ParaBus/releases/download/v0.1.0-beta.14/SHA256SUMS.txt)
 
 The ZIP includes Node.js, corresponding source and third-party notices. Extract it into a new folder.
 
